@@ -1,11 +1,11 @@
 {
-  "updated": "2026-11-15",
+  "updated": "2026-12-05",
   "owner": "Amin Peracha",
   "site_name": "LuggageDealsDaily",
   "price_feed": {
     "provider": "cj",
     "status": "not_connected",
-    "note": "When a CJ product feed is connected, set feed.price, feed.currency, and feed.sku on a product. feed.url may replace the plain product URL only when it is an https link on the merchant's own host. A tracking URL in feed.url is ignored and is never requested. merchants[].cj_click_url is the only place a CJ click URL is stored, and the build appends sid there without requesting it."
+    "note": "feed.price stays empty unless a CJ product feed is connected. scripts/refresh_prices.py reads plain merchant product URLs only and stores price when that page shows a number. A blocked page or a page with no price keeps price null. Do not invent a price."
   },
   "merchants": {
     "travelpro": {
@@ -126,7 +126,7 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/platinum®-elite-21-expandable-carry-on-spinner",
       "image": "/media/products/travelpro-platinum-elite-carry-on-spinner.jpg",
-      "price": 390.0,
+      "price": 310.0,
       "currency": "USD",
       "overall": "23.5 x 14.5 x 9 in",
       "overall_includes": "wheels and handles",
@@ -134,9 +134,9 @@
       "weight": "7.8 lb",
       "volume": "46 L",
       "expansion": "up to 2 in",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 390.0,
       "variant": null,
       "material": null,
       "feed": {
@@ -146,7 +146,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-carry-on-rollaboard",
@@ -160,7 +163,7 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/platinum®-elite-22-expandable-carry-on-rollaboard®",
       "image": "/media/products/travelpro-platinum-elite-carry-on-rollaboard.jpg",
-      "price": 390.0,
+      "price": 365.0,
       "currency": "USD",
       "overall": "23 x 14.5 x 9 in",
       "overall_includes": "wheels and handles",
@@ -168,9 +171,9 @@
       "weight": "7.7 lb",
       "volume": "53.5 L",
       "expansion": null,
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 390.0,
       "variant": null,
       "material": null,
       "feed": {
@@ -180,7 +183,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-international-carry-on-spinner",
@@ -194,16 +200,16 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/platinum®-elite-international-expandable-carry-on-spinner",
       "image": "/media/products/travelpro-platinum-elite-international-carry-on-spinner.jpg",
-      "price": 390.0,
+      "price": 365.0,
       "currency": "USD",
       "overall": "21.75 x 15.75 x 7.75 in",
       "overall_includes": "wheels and handles",
       "case_size": "19 x 15 x 7.75 in",
       "weight": "7.7 lb",
       "volume": "39 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 390.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -214,7 +220,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-carry-on-hardside-spinner",
@@ -228,16 +237,16 @@
       "shell": "hardside",
       "url": "https://travelpro.com/products/platinum-elite-hardside-carry-on-expandable-luggage-hardside-spinner-suitcase",
       "image": "/media/products/travelpro-platinum-elite-carry-on-hardside-spinner.jpg",
-      "price": 365.0,
+      "price": 345.0,
       "currency": "USD",
       "overall": "23 x 14.5 x 9.5 in",
       "overall_includes": "wheels and handles",
       "case_size": "19.75 x 13.75 x 9.5 in",
       "weight": "8.2 lb",
       "volume": "46 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 365.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -248,7 +257,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-compact-hardside-spinner",
@@ -262,16 +274,16 @@
       "shell": "hardside",
       "url": "https://travelpro.com/products/platinum-elite-hardside-compact-carry-on-expandable-luggage-spinner-suitcase",
       "image": "/media/products/travelpro-platinum-elite-compact-hardside-spinner.jpg",
-      "price": 365.0,
+      "price": 345.0,
       "currency": "USD",
       "overall": "22 x 14 x 9 in",
       "overall_includes": "wheels and handles",
       "case_size": "18.75 x 13.25 x 9 in",
       "weight": "7.8 lb",
       "volume": "40 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 365.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -282,7 +294,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-business-plus-spinner",
@@ -303,8 +318,8 @@
       "case_size": "20 x 14 x 9 in",
       "weight": "8.2 lb",
       "volume": "39 L",
-      "checked": "2026-11-15",
-      "in_stock": true,
+      "checked": "2026-12-05",
+      "in_stock": false,
       "compare_at": null,
       "variant": null,
       "material": null,
@@ -316,7 +331,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-medium-check-in-spinner",
@@ -330,16 +348,16 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/platinum®-elite-25-expandable-spinner",
       "image": "/media/products/travelpro-platinum-elite-medium-check-in-spinner.jpg",
-      "price": 450.0,
+      "price": 420.0,
       "currency": "USD",
       "overall": "28 x 18.5 x 11.75 in",
       "overall_includes": "wheels and handles",
       "case_size": "25 x 18 x 11.25 in",
       "weight": "9.8 lb",
       "volume": "97 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 450.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -350,7 +368,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-large-check-in-spinner",
@@ -364,16 +385,16 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/platinum®-elite-29-expandable-spinner",
       "image": "/media/products/travelpro-platinum-elite-large-check-in-spinner.jpg",
-      "price": 485.0,
+      "price": 455.0,
       "currency": "USD",
       "overall": "32.5 x 21 x 13.25 in",
       "overall_includes": "wheels and handles",
       "case_size": "29.5 x 20.5 x 12.75 in",
       "weight": "11.5 lb",
       "volume": "143.5 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 485.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -384,7 +405,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-medium-hardside-spinner",
@@ -398,16 +422,16 @@
       "shell": "hardside",
       "url": "https://travelpro.com/products/platinum-elite-hardside-medium-check-in-luggage-expandable-spinner-suitcase",
       "image": "/media/products/travelpro-platinum-elite-medium-hardside-spinner.jpg",
-      "price": 415.0,
+      "price": 390.0,
       "currency": "USD",
       "overall": "27.5 x 17.5 x 11.75 in",
       "overall_includes": "wheels and handles",
       "case_size": "24.5 x 16.25 x 11.75 in",
       "weight": "10.5 lb",
       "volume": "84 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 415.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -418,7 +442,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-large-hardside-spinner",
@@ -432,16 +459,16 @@
       "shell": "hardside",
       "url": "https://travelpro.com/products/platinum-elite-hardside-large-check-in-luggage-expandable-spinner-suitcase",
       "image": "/media/products/travelpro-platinum-elite-large-hardside-spinner.jpg",
-      "price": 445.0,
+      "price": 420.0,
       "currency": "USD",
       "overall": "30.5 x 19.5 x 12 in",
       "overall_includes": "wheels and handles",
       "case_size": "27.5 x 18.5 x 12 in",
       "weight": "12.8 lb",
       "volume": "108 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 445.0,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -452,7 +479,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-platinum-elite-underseat-tote",
@@ -466,15 +496,15 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/platinum®-elite-underseat-tote",
       "image": "/media/products/travelpro-platinum-elite-underseat-tote.jpg",
-      "price": 215.0,
+      "price": 185.0,
       "currency": "USD",
       "overall": "10.25 x 16.5 x 7.5 in",
       "case_size": "10.25 x 16.5 x 7.5 in",
       "weight": "2 lb",
       "volume": "22 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 215.0,
       "overall_includes": null,
       "variant": null,
       "material": null,
@@ -486,7 +516,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-carry-on-spinner",
@@ -508,7 +541,7 @@
       "case_size": "21 x 14 x 9 in",
       "weight": "5.4 lb",
       "volume": "46 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -520,7 +553,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-carry-on-rollaboard",
@@ -542,7 +578,7 @@
       "case_size": "21 x 14 x 9 in",
       "weight": "5.4 lb",
       "volume": "52 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -554,7 +590,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-compact-carry-on-spinner",
@@ -576,7 +615,7 @@
       "case_size": "19.5 x 13.75 x 9 in",
       "weight": "5.1 lb",
       "volume": "38 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -588,7 +627,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-international-carry-on-spinner",
@@ -602,7 +644,7 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/maxlite®-5-international-expandable-carry-on-spinner",
       "image": "/media/products/travelpro-maxlite-5-international-carry-on-spinner.jpg",
-      "price": 148.0,
+      "price": 110.0,
       "compare_at": 160.0,
       "currency": "USD",
       "overall": "21.75 x 15.75 x 7.75 in",
@@ -610,8 +652,8 @@
       "case_size": "19 x 15 x 7.75 in",
       "weight": "5.3 lb",
       "volume": "39 L",
-      "checked": "2026-11-15",
-      "in_stock": true,
+      "checked": "2026-12-05",
+      "in_stock": false,
       "variant": null,
       "material": null,
       "expansion": null,
@@ -622,7 +664,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-medium-check-in-spinner",
@@ -644,7 +689,7 @@
       "case_size": "25 x 18 x 11 in",
       "weight": "6.8 lb",
       "volume": "91 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -656,7 +701,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-large-check-in-spinner",
@@ -678,7 +726,7 @@
       "case_size": "29 x 20.5 x 12.5 in",
       "weight": "8 lb",
       "volume": "142 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -690,7 +738,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-5-rolling-underseat",
@@ -712,7 +763,7 @@
       "case_size": "15.25 x 13 x 8 in",
       "weight": "5.5 lb",
       "volume": "26 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -724,7 +775,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-maxlite-laptop-backpack",
@@ -738,14 +792,14 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/maxlite®-laptop-backpack",
       "image": "/media/products/travelpro-maxlite-laptop-backpack.jpg",
-      "price": 98.0,
+      "price": 82.0,
       "compare_at": 110.0,
       "currency": "USD",
       "overall": "18 x 15 x 10 in",
       "case_size": "18 x 15 x 9 in",
       "weight": "3 lb",
       "volume": "33 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "variant": null,
@@ -758,7 +812,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-carry-on-spinner",
@@ -780,7 +837,7 @@
       "case_size": "20.5 x 13.75 x 9 in",
       "weight": "7 lb",
       "volume": "47 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -792,7 +849,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-compact-carry-on-spinner",
@@ -814,7 +874,7 @@
       "case_size": "19.75 x 13.25 x 8.5 in",
       "weight": "6.8 lb",
       "volume": "38 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -826,7 +886,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-carry-on-rollaboard",
@@ -840,7 +903,7 @@
       "shell": "softside",
       "url": "https://travelpro.com/products/crew™-classic-carry-on-rollaboard",
       "image": "/media/products/travelpro-crew-classic-carry-on-rollaboard.jpg",
-      "price": 228.0,
+      "price": 150.0,
       "compare_at": 255.0,
       "currency": "USD",
       "overall": "23 x 14.5 x 9.5 in",
@@ -848,7 +911,7 @@
       "case_size": "20.75 x 13.75 x 9 in",
       "weight": "6.5 lb",
       "volume": "52 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -860,7 +923,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-medium-check-in-spinner",
@@ -882,7 +948,7 @@
       "case_size": "24.75 x 17 x 10.5 in",
       "weight": "9.4 lb",
       "volume": "97 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -894,7 +960,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-large-check-in-spinner",
@@ -916,7 +985,7 @@
       "case_size": "27.75 x 17 x 12.75 in",
       "weight": "10.4 lb",
       "volume": "130 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -928,7 +997,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-rolling-underseat",
@@ -950,7 +1022,7 @@
       "case_size": "15.5 x 13.75 x 8 in",
       "weight": "5.8 lb",
       "volume": "24.5 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "variant": null,
       "material": null,
@@ -962,7 +1034,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-crew-classic-underseat-tote",
@@ -983,7 +1058,7 @@
       "case_size": "10 x 16.25 x 9 in",
       "weight": "1.6 lb",
       "volume": "25 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "variant": null,
@@ -996,7 +1071,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-essentials-packing-cubes-sml",
@@ -1011,7 +1089,7 @@
       "image": "/media/products/travelpro-essentials-packing-cubes-sml.jpg",
       "price": 45.0,
       "currency": "USD",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "shell": null,
@@ -1030,7 +1108,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-essentials-packing-cubes-compressible",
@@ -1045,7 +1126,7 @@
       "image": "/media/products/travelpro-essentials-packing-cubes-compressible.jpg",
       "price": 70.0,
       "currency": "USD",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "shell": null,
@@ -1064,7 +1145,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "travelpro-essentials-sparepack-backpack",
@@ -1079,7 +1163,7 @@
       "image": "/media/products/travelpro-essentials-sparepack-backpack.jpg",
       "price": 50.0,
       "currency": "USD",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "shell": null,
@@ -1098,7 +1182,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-voyageur-carry-on-20",
@@ -1120,7 +1207,7 @@
       "weight": "8.1 lb",
       "volume": "43 L",
       "material": "German-made Makrolon polycarbonate",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "case_size": null,
@@ -1132,7 +1219,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-voyageur-checked-28",
@@ -1146,7 +1236,7 @@
       "shell": "hardside",
       "url": "https://www.level8cases.com/products/large-luggage-with-wide-handle-level8-voyageur",
       "image": "/media/products/level8-voyageur-checked-28.jpg",
-      "price": 329.99,
+      "price": 299.99,
       "currency": "USD",
       "variant": "Checked 28''",
       "overall": "29.1 H x 16.6 W x 13.3 D in",
@@ -1154,7 +1244,7 @@
       "weight": "12.4 lb",
       "volume": "99 L",
       "material": "German-made Makrolon polycarbonate",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "case_size": null,
@@ -1166,7 +1256,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-luminous-carry-on-20",
@@ -1180,7 +1273,7 @@
       "shell": "hardside",
       "url": "https://www.level8cases.com/products/elegance-20-luggage",
       "image": "/media/products/level8-luminous-carry-on-20.jpg",
-      "price": 169.99,
+      "price": 159.99,
       "currency": "USD",
       "variant": "Carry-On 20''",
       "overall": "14.5 L x 9.2 W x 21.5 H in",
@@ -1188,7 +1281,7 @@
       "weight": "7.7 lb",
       "volume": "40 L",
       "material": "German-made Makrolon polycarbonate",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "case_size": null,
@@ -1200,7 +1293,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-luminous-checked-24",
@@ -1218,7 +1314,7 @@
       "currency": "USD",
       "variant": "Checked 24\"",
       "material": "German-made Makrolon polycarbonate",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "overall": null,
@@ -1234,7 +1330,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-hegent-carry-on-20",
@@ -1256,7 +1355,7 @@
       "weight": "10 lb",
       "volume": "38 L",
       "material": "polycarbonate",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "case_size": null,
@@ -1268,7 +1367,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-road-runner-carry-on-20",
@@ -1289,7 +1391,7 @@
       "weight": "9.5 lb",
       "volume": "38 L",
       "material": "German-made Makrolon polycarbonate",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "case_size": null,
@@ -1302,7 +1404,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-packing-cubes-4",
@@ -1318,7 +1423,7 @@
       "price": 49.99,
       "currency": "USD",
       "weight": "0.99 lb",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "shell": null,
@@ -1336,7 +1441,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "level8-packing-cubes-6",
@@ -1352,7 +1460,7 @@
       "price": 69.99,
       "currency": "USD",
       "weight": "1.39 lb",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "shell": null,
@@ -1370,7 +1478,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 750
+      "image_height": 750,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "horizn-h5-essential",
@@ -1384,13 +1495,13 @@
       "shell": "hardside",
       "url": "https://horizn-studios.com/products/h5-essential-night-blue",
       "image": "/media/products/horizn-h5-essential.jpg",
-      "price": 333.0,
-      "compare_at": 370.0,
+      "price": 370.0,
+      "compare_at": null,
       "currency": "EUR",
       "overall": "55 x 40 x 20 cm",
       "weight": "2.9 kg",
       "volume": "36 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "case_size": null,
@@ -1404,7 +1515,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "horizn-h5-pro",
@@ -1418,13 +1532,13 @@
       "shell": "hardside",
       "url": "https://horizn-studios.com/products/h5-night-blue-pro",
       "image": "/media/products/horizn-h5-pro.jpg",
-      "price": 351.0,
-      "compare_at": 390.0,
+      "price": 390.0,
+      "compare_at": null,
       "currency": "EUR",
       "overall": "55 x 40 x 20 cm",
       "weight": "3.1 kg",
       "volume": "36 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "case_size": null,
@@ -1438,7 +1552,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "horizn-h5-re",
@@ -1452,13 +1569,13 @@
       "shell": "hardside",
       "url": "https://horizn-studios.com/products/h5-re-dark-slate",
       "image": "/media/products/horizn-h5-re.jpg",
-      "price": 351.0,
-      "compare_at": 390.0,
+      "price": 390.0,
+      "compare_at": null,
       "currency": "EUR",
       "overall": "55 x 40 x 20 cm",
       "weight": "2.9 kg",
       "volume": "36 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "case_size": null,
@@ -1472,7 +1589,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "horizn-m5-pro",
@@ -1486,13 +1606,13 @@
       "shell": "hardside",
       "url": "https://horizn-studios.com/products/m5-night-blue-pro",
       "image": "/media/products/horizn-m5-pro.jpg",
-      "price": 441.0,
-      "compare_at": 490.0,
+      "price": 490.0,
+      "compare_at": null,
       "currency": "EUR",
       "overall": "55 x 40 x 23 cm",
       "weight": "3.5 kg",
       "volume": "37 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "case_size": null,
@@ -1506,7 +1626,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "horizn-h6-essential",
@@ -1520,13 +1643,13 @@
       "shell": "hardside",
       "url": "https://horizn-studios.com/products/h6-all-black-high-performance-hard-shell-check-in-size-m-essential",
       "image": "/media/products/horizn-h6-essential.jpg",
-      "price": 405.0,
-      "compare_at": 450.0,
+      "price": 450.0,
+      "compare_at": null,
       "currency": "EUR",
       "overall": "64 x 46 x 24 cm",
       "weight": "3.7 kg",
       "volume": "61 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "case_size": null,
@@ -1540,7 +1663,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "horizn-h7-pro",
@@ -1554,13 +1680,13 @@
       "shell": "hardside",
       "url": "https://horizn-studios.com/products/h7-night-blue-pro",
       "image": "/media/products/horizn-h7-pro.jpg",
-      "price": 495.0,
-      "compare_at": 550.0,
+      "price": 550.0,
+      "compare_at": null,
       "currency": "EUR",
       "overall": "77 x 52 x 28 cm",
       "weight": "5 kg",
       "volume": "98 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall_includes": null,
       "case_size": null,
@@ -1574,7 +1700,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "stuart-monaco-weekender",
@@ -1587,14 +1716,14 @@
       "category": "weekender",
       "url": "https://stuartandlau.com/products/the-monaco-weekender-bag-navy-and-tan",
       "image": "/media/products/stuart-monaco-weekender.jpg",
-      "price": 235.0,
+      "price": 195.0,
       "compare_at": 395.0,
       "currency": "USD",
       "overall": "11.5 x 20.3 x 10.3 in",
       "weight": "3.35 lb",
       "volume": "35 L",
       "material": "waterproof DuraLite nylon",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "shell": null,
       "overall_includes": null,
@@ -1608,7 +1737,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "stuart-tabitomo-duffel",
@@ -1621,14 +1753,14 @@
       "category": "duffel",
       "url": "https://stuartandlau.com/products/the-tabitomo-duffel-bag-black",
       "image": "/media/products/stuart-tabitomo-duffel.jpg",
-      "price": 300.0,
+      "price": 250.0,
       "compare_at": 500.0,
       "currency": "USD",
       "overall": "24.0 x 12.0 x 10.5 in",
       "weight": "3.85 lb",
       "volume": "50 L",
       "material": "waterproof DuraLite nylon",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "shell": null,
       "overall_includes": null,
@@ -1642,7 +1774,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "stuart-capstone-backpack",
@@ -1655,15 +1790,15 @@
       "category": "backpack",
       "url": "https://stuartandlau.com/products/capstone-backpack-gen-3-black",
       "image": "/media/products/stuart-capstone-backpack.jpg",
-      "price": 335.0,
+      "price": 295.0,
       "currency": "USD",
       "overall": "18.75 x 12.0 x 8.0 in",
       "weight": "2.85 lb",
       "volume": "23 L",
       "material": "waterproof DuraLite nylon",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 335.0,
       "shell": null,
       "overall_includes": null,
       "case_size": null,
@@ -1676,7 +1811,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "stuart-crosby-backpack",
@@ -1689,15 +1827,15 @@
       "category": "backpack",
       "url": "https://stuartandlau.com/products/crosby-backpack-black",
       "image": "/media/products/stuart-crosby-backpack.jpg",
-      "price": 235.0,
+      "price": 195.0,
       "currency": "USD",
       "overall": "18.5 x 12.5 x 7.0 in",
       "weight": "2.65 lb",
       "volume": "20 L",
       "material": "waterproof DuraLite nylon",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 235.0,
       "shell": null,
       "overall_includes": null,
       "case_size": null,
@@ -1710,7 +1848,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "away-the-carry-on",
@@ -1727,7 +1868,7 @@
       "price": 275.0,
       "currency": "USD",
       "variant": "Jet Black",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "overall": null,
@@ -1744,7 +1885,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 500
+      "image_height": 500,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "away-the-bigger-carry-on",
@@ -1761,8 +1905,8 @@
       "price": 295.0,
       "currency": "USD",
       "variant": "Jet Black",
-      "checked": "2026-11-15",
-      "in_stock": true,
+      "checked": "2026-12-05",
+      "in_stock": false,
       "compare_at": null,
       "overall": null,
       "overall_includes": null,
@@ -1778,7 +1922,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 500
+      "image_height": 500,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "monos-carry-on-pro",
@@ -1792,14 +1939,14 @@
       "shell": "hardside",
       "url": "https://monos.com/products/carry-on-pro",
       "image": "/media/products/monos-carry-on-pro.jpg",
-      "price": 295.0,
+      "price": 250.75,
       "currency": "USD",
       "overall": "22 H x 14 W x 9 D in",
       "weight": "7.80 lb",
       "volume": "36 L",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
-      "compare_at": null,
+      "compare_at": 295.0,
       "overall_includes": null,
       "case_size": null,
       "variant": null,
@@ -1812,7 +1959,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "beis-carry-on-roller",
@@ -1830,7 +1980,7 @@
       "currency": "USD",
       "variant": "Black",
       "expansion": "2 in",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "overall": null,
@@ -1846,7 +1996,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 900
+      "image_height": 900,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "calpak-hue-carry-on",
@@ -1860,10 +2013,10 @@
       "shell": "hardside",
       "url": "https://www.calpaktravel.com/products/hue-carry-on-luggage",
       "image": "/media/products/calpak-hue-carry-on.jpg",
-      "price": 172.0,
-      "compare_at": 215.0,
+      "price": 215.0,
+      "compare_at": null,
       "currency": "USD",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "overall": null,
       "overall_includes": null,
@@ -1880,7 +2033,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 800
+      "image_height": 800,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "briggs-riley-baseline-essential-22",
@@ -1895,7 +2051,7 @@
       "image": "/media/products/briggs-riley-baseline-essential-22.jpg",
       "price": 729.0,
       "currency": "USD",
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "in_stock": true,
       "compare_at": null,
       "shell": null,
@@ -1914,7 +2070,10 @@
         "url": null
       },
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "shown",
+      "price_source": "merchant product page"
     },
     {
       "id": "samsonite-freeform",
@@ -1930,7 +2089,7 @@
       "price": null,
       "currency": null,
       "in_stock": null,
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "compare_at": null,
       "shell": null,
       "overall": null,
@@ -1946,7 +2105,10 @@
         "price": null,
         "currency": null,
         "url": null
-      }
+      },
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "no-url",
+      "price_source": null
     },
     {
       "id": "tumi-carry-on",
@@ -1962,7 +2124,7 @@
       "price": null,
       "currency": null,
       "in_stock": null,
-      "checked": "2026-11-15",
+      "checked": "2026-12-05",
       "compare_at": null,
       "shell": null,
       "overall": null,
@@ -1978,7 +2140,12 @@
         "price": null,
         "currency": null,
         "url": null
-      }
+      },
+      "price_checked": "2026-12-05T19:10:57Z",
+      "price_status": "no-url",
+      "price_source": null
     }
-  ]
+  ],
+  "price_checked": "2026-12-05T19:10:57Z",
+  "content_updated": "2026-12-05"
 }

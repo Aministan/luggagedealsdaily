@@ -66,6 +66,22 @@ def is_banned_url(url):
     return any(domain in low for domain in BANNED_HOSTS)
 
 
+def safe_request_url(url):
+    """A URL scripts may GET. Never an affiliate tracking or banned retail URL."""
+    if not isinstance(url, str) or not url:
+        return None
+    if is_tracking_url(url) or is_banned_url(url):
+        return None
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return None
+    path = parsed.path or "/"
+    for prefix in ("/go/", "/out/", "/redirect/", "/r/"):
+        if path == prefix.rstrip("/") or path.startswith(prefix):
+            return None
+    return url
+
+
 def sid_part(value):
     return re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9-_]+", "-", (value or "").lower())).strip("-")
 

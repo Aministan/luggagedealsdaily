@@ -13,6 +13,8 @@ import os
 import re
 import shutil
 import urllib.parse
+from datetime import timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import links
 
@@ -21,7 +23,13 @@ OUT = os.path.join(ROOT, "site")
 CATALOG = json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))
 NAME = CATALOG["site_name"]
 OWNER = CATALOG["owner"]
-CHECKED = CATALOG["updated"]
+CHECKED = CATALOG.get("price_checked") or CATALOG["updated"]
+CONTENT_UPDATED = CATALOG.get("content_updated") or CATALOG["updated"]
+if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(CONTENT_UPDATED)):
+    raise SystemExit(f"content_updated is not a date: {CONTENT_UPDATED}")
+FRESH_HOURS = 72
+EASTERN = ZoneInfo("America/New_York")
+PAGE_LASTMOD = {}
 MERCHANTS = CATALOG["merchants"]
 PRODUCTS = CATALOG["products"]
 BY_ID = {p["id"]: p for p in PRODUCTS}
@@ -77,7 +85,34 @@ def money(product):
     raise SystemExit(f"{product['id']}: currency {currency}")
 
 
+def parse_checked(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def price_is_fresh(product):
+    """A stored price is shown only when it was read within the last 72 hours."""
+    if product.get("price_status") not in (None, "shown"):
+        return False
+    dt = parse_checked(product.get("price_checked"))
+    if dt is None:
+        return False
+    return datetime.datetime.now(timezone.utc) - dt <= timedelta(hours=FRESH_HOURS)
+
+
 def resolved_price(product):
+    if not price_is_fresh(product):
+        return None
     feed = product.get("feed") or {}
     if isinstance(feed.get("price"), (int, float)) and not isinstance(feed.get("price"), bool):
         if feed.get("currency") in ("USD", "EUR") and feed["price"] > 0:
@@ -195,16 +230,46 @@ def button_label(product):
 
 
 def checked_label(product):
-    raw = product.get("checked") or CHECKED
-    year, month, day = raw.split("-")
+    raw = None
+    if isinstance(product, dict):
+        raw = product.get("price_checked") or product.get("checked")
+    raw = raw or CHECKED
+    dt = parse_checked(raw)
     months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    if dt is not None:
+        dt = dt.astimezone(EASTERN)
+        return f"{months[dt.month - 1]} {dt.day}, {dt.year}"
+    year, month, day = str(raw).split("T", 1)[0].split("-")
     return f"{months[int(month) - 1]} {int(day)}, {year}"
 
 
+def date_of(value):
+    dt = parse_checked(value)
+    if dt is None:
+        text = str(value or "")[:10]
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            return text
+        return None
+    return dt.astimezone(EASTERN).date().isoformat()
+
+
+def hub_lastmod(products=None):
+    dates = [CONTENT_UPDATED]
+    for product in products or []:
+        found = date_of(product.get("price_checked") or product.get("checked"))
+        if found:
+            dates.append(found)
+    return max(dates)
+
+
 def price_valid_until(product):
-    raw = product.get("checked") or CHECKED
-    day = datetime.date.fromisoformat(raw) + datetime.timedelta(days=1)
-    return day.isoformat()
+    raw = product.get("price_checked") or product.get("checked") or CHECKED
+    dt = parse_checked(raw)
+    if dt is None:
+        day = datetime.date.fromisoformat(str(raw)[:10])
+    else:
+        day = dt.astimezone(EASTERN).date()
+    return (day + datetime.timedelta(days=3)).isoformat()
 
 
 CSS = """
@@ -295,7 +360,7 @@ def crumbs(items):
     return html_bits, ld
 
 
-def page(path, title, desc, body, jsonld=None, index=True, crumbs_html=""):
+def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastmod=None, canonical=None):
     title = re.sub(r"\s+", " ", title).strip()
     desc = re.sub(r"\s+", " ", desc).strip()
     if len(title) > 60:
@@ -305,13 +370,13 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html=""):
     url = abs_url(path.replace("/index.html", "").replace("index.html", ""))
     if path == "index.html":
         url = abs_url("")
+    canon = canonical or url
     ld = "".join(
         f'<script type="application/ld+json">{json.dumps(block, ensure_ascii=False)}</script>'
         for block in (jsonld or [])
     )
     robots = "" if index else '<meta name="robots" content="noindex">'
     nav = (
-        f'<a class="nav-bf" href="{site_href("black-friday-luggage-deals")}">Black Friday</a>'
         f'<a href="{site_href("")}">Deals</a>'
         f'<a href="{site_href("carry-on")}">Carry-ons</a>'
         f'<a href="{site_href("checked")}">Checked</a>'
@@ -322,7 +387,7 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html=""):
     )
     doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="fo-verify" content="24c27389-b0a3-402f-b1e1-7e6cd9777fe9" />
-{robots}<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">
+{robots}<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(canon)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(NAME)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(url)}"><meta name="twitter:card" content="summary">
@@ -343,8 +408,10 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html=""):
     with open(fp, "w", encoding="utf-8") as handle:
         handle.write(doc)
     if index:
-        PAGES.append(url if path != "index.html" else abs_url(""))
-        return url
+        loc = url if path != "index.html" else abs_url("")
+        PAGES.append(loc)
+        PAGE_LASTMOD[loc] = lastmod or CONTENT_UPDATED
+        return loc
     return None
 
 
@@ -692,7 +759,7 @@ def render_product(product):
     blocks = [crumb_ld, faq_ld(faqs)]
     if resolved_price(product) is not None and plain_product_url(product):
         blocks.append(product_ld(product))
-    page(path, title, desc, body, blocks, index=listed(product), crumbs_html=crumb_html)
+    page(path, title, desc, body, blocks, index=listed(product), crumbs_html=crumb_html, lastmod=hub_lastmod([product]))
     if shown:
         FEED.append((name, abs_url(path), desc))
 
@@ -712,7 +779,7 @@ def category_page(slug, title, desc, intro, products):
         + "<div class='grid'>" + "".join(card(p) for p in products) + "</div>"
         + faq_html(faqs)
     )
-    page(slug, title, desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html)
+    page(slug, title, desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(products))
 
 
 def best_page(slug, title, desc, intro, products, extra=""):
@@ -762,7 +829,7 @@ def best_page(slug, title, desc, intro, products, extra=""):
     blocks = [crumb_ld, faq_ld(faqs)]
     if item_list["itemListElement"]:
         blocks.append(item_list)
-    page(f"best/{slug}", f"{title}", desc, body, blocks, crumbs_html=crumb_html)
+    page(f"best/{slug}", f"{title}", desc, body, blocks, crumbs_html=crumb_html, lastmod=hub_lastmod(products))
 
 
 def vs_page(slug, title, left_id, right_id, intro):
@@ -827,7 +894,7 @@ def vs_page(slug, title, left_id, right_id, intro):
         meta = f"{display_name(a)} vs {display_name(b)}: listed prices and the measurements each product page published, checked {checked_label(a)}."
     if len(meta) > 160:
         meta = f"{display_name(a)} vs {display_name(b)}, with listed prices checked {checked_label(a)}."
-    page(f"vs/{slug}", title, meta, body, blocks, crumbs_html=crumb_html)
+    page(f"vs/{slug}", title, meta, body, blocks, crumbs_html=crumb_html, lastmod=hub_lastmod([a, b]))
 
 
 def price_compare_sentence(a, b):
@@ -870,7 +937,7 @@ def gift_page(slug, title, desc, intro, ids):
         crumb_ld,
         faq_ld(faqs),
         {"@context": "https://schema.org", "@type": "ItemList", "name": title, "itemListElement": nodes},
-    ], crumbs_html=crumb_html)
+    ], crumbs_html=crumb_html, lastmod=hub_lastmod(picks))
 
 
 def airline_page():
@@ -966,14 +1033,19 @@ def home():
     )]
     crumb_html = ""
     body = (
-        "<h1>Luggage deals</h1>"
-        f"<p class='sub'>Carry-ons, checked bags, and travel accessories from Travelpro, LEVEL8, Horizn Studios, Stuart &amp; Lau, and other makers. Prices checked {e(checked)}.</p>"
-        f"<div class='bf-banner'><p style='margin:0 0 6px'><b>Black Friday 2026 is Friday, November 27.</b> Cyber Monday is November 30.</p>"
-        f"<p style='margin:0'>The largest gaps versus each product's own compare-at are on one page. Horizn prices stay in euros.</p>"
-        f"<a class='btn' href='{site_href('black-friday-luggage-deals')}'>Black Friday luggage deals</a></div>"
+        "<h1>Holiday travel gifts, December 2026</h1>"
+        f"<p class='sub'>Luggage and travel bags for holiday gifts. Prices checked {e(checked)}. A figure is printed only when that maker's page showed it.</p>"
+        "<section class='box' id='holiday-gifts'><h2 style='margin-top:0'>Holiday travel gifts</h2>"
+        "<p>December lists of carry-ons, weekenders, and packing cubes already in the catalog. "
+        "Each card uses the price from that product page.</p>"
+        f"<div class='chips'><a href='{site_href('gifts/holiday-travel-gifts')}'>Holiday travel gifts</a>"
+        f"<a href='{site_href('gifts')}'>Luggage gifts</a>"
+        f"<a href='{site_href('gifts/graduation-travel-gifts')}'>Graduation travel gifts</a></div></section>"
         + sections
         + "<p class='chips'>"
         + "".join(f"<a href='{site_href(path)}'>{e(label)}</a>" for path, label in (
+            ("gifts/holiday-travel-gifts", "Holiday travel gifts"),
+            ("gifts", "Luggage gifts"),
             ("best/best-carry-on-luggage", "Best carry-on luggage"),
             ("best/best-checked-luggage", "Best checked luggage"),
             ("best/best-luggage-under-200", "Luggage under $200"),
@@ -983,13 +1055,12 @@ def home():
             ("vs/level8-voyageur-vs-away", "LEVEL8 vs Away"),
             ("guides/carry-on-size-rules", "Carry-on size rules"),
             ("gifts/graduation-travel-gifts", "Graduation gifts"),
-            ("gifts/holiday-travel-gifts", "Holiday travel gifts"),
         ))
         + "</p>"
         + faq_html(faqs)
     )
-    desc = f"Luggage prices from Travelpro, LEVEL8, Horizn Studios, and Stuart & Lau, checked {checked_label({'checked': CHECKED})}. Each deal card opens with the product photo."
-    page("index.html", f"{NAME}: checked luggage prices", desc, body, [faq_ld(faqs)], crumbs_html=crumb_html)
+    desc = f"Holiday luggage gifts for December 2026. Prices from Travelpro, LEVEL8, Horizn Studios, and Stuart & Lau, checked {checked_label({'checked': CHECKED})}."
+    page("index.html", "Holiday luggage gifts, December 2026", desc, body, [faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(PRODUCTS))
 
 
 def sort_price(rows):
@@ -1025,116 +1096,37 @@ def deals_with_savings():
 
 
 def black_friday_page():
+    """Keep the old seasonal URL. Title and H1 stay evergreen; the archive label is body copy."""
     use_sid("bf", "black-friday-luggage-deals")
-    ranked = deals_with_savings()
-    if not ranked:
-        raise SystemExit("black friday page has no stored savings")
-    usd = [p for p in ranked if resolved_currency(p) == "USD"]
-    eur = [p for p in ranked if resolved_currency(p) == "EUR"]
-    top_usd = max(usd, key=savings_amount) if usd else None
-    top_eur = max(eur, key=savings_amount) if eur else None
+    rows = [p for p in PRODUCTS if listed(p)]
+    rows = sort_price(rows)
     crumb_html, crumb_ld = crumbs([
         (site_href(""), "Deals"),
-        (None, "Black Friday"),
+        (site_href("gifts/holiday-travel-gifts"), "Holiday travel gifts"),
+        (None, "December luggage"),
     ])
-    rank_rows = []
-    for p in ranked:
-        gap = savings_amount(p)
-        rank_rows.append(
-            "<tr>"
-            f"{thumb_cell(p)}"
-            f"<td data-label='Model'><a href='{site_href('luggage/'+p['id'])}'>{e(display_name(p))}</a>"
-            f"<div class='meta'>{e(merchant_name(p))}</div></td>"
-            f"<td data-label='Listed'><b>{e(money(p))}</b></td>"
-            f"<td data-label='Compare-at'>{e(compare_text(p))}</td>"
-            f"<td data-label='Savings'>{e(money_amount(gap, resolved_currency(p)))}</td>"
-            f"<td>{ext_a(p, 'table', button_label(p), cls='')}</td>"
-            "</tr>"
-        )
-    groups = [
-        ("Carry-on", [p for p in PRODUCTS if p["category"] == "carry-on" and listed(p)]),
-        ("Checked", [p for p in PRODUCTS if p["category"] == "checked" and listed(p)]),
-        ("Sets", []),
-        ("Bags", [p for p in PRODUCTS if p["category"] in ("underseat", "backpack", "weekender", "duffel", "packing-cube") and listed(p)]),
-    ]
-    sections = ""
-    linked = 0
-    for heading, rows in groups:
-        rows = sorted(rows, key=lambda p: (
-            0 if savings_amount(p) is not None else 1,
-            0 if resolved_currency(p) == "USD" else 1,
-            -(savings_amount(p) or 0),
-            resolved_price(p) or 10**9,
-            p["id"],
-        ))
-        if heading == "Sets" and not rows:
-            sections += (
-                "<h2>Sets</h2>"
-                "<p>This site has no luggage set with a checked price, so this section does not list one. "
-                "Packing-cube sets are with bags.</p>"
-            )
-            continue
-        bits = []
-        for p in rows:
-            shown = money(p)
-            gap = savings_amount(p)
-            extra = ""
-            if shown and gap is not None:
-                extra = f" · {e(shown)} · {e(money_amount(gap, resolved_currency(p)))} under compare-at"
-            elif shown:
-                extra = f" · {e(shown)}"
-            else:
-                extra = " · no verified price"
-            bits.append(f"<li><a href='{site_href('luggage/'+p['id'])}'>{e(display_name(p))}</a>{extra}</li>")
-            linked += 1
-        sections += f"<h2>{e(heading)}</h2><ul>{''.join(bits)}</ul>"
+    checked = checked_label({"checked": CHECKED})
     faqs = [
         (
-            "When is Black Friday 2026?",
-            "Black Friday 2026 is Friday, November 27. Cyber Monday is Monday, November 30.",
+            "Where are the current prices?",
+            f"Prices checked {checked}. This address is an archive of the November roundup. Current December lists are on the holiday travel gifts page.",
         ),
         (
-            "Are these Black Friday sale prices?",
-            f"No. They are the listed price and the compare-at already stored from each merchant page on {checked_label({'checked': CHECKED})}. The order is the size of that gap. It is not a forecast of the November 27 price.",
-        ),
-        (
-            "Which stored gap is the largest?",
-            (
-                (f"In dollars, {display_name(top_usd)} is listed at {money(top_usd)} against a {compare_text(top_usd)} compare-at, a gap of {money_amount(savings_amount(top_usd), 'USD')}. " if top_usd else "")
-                + (f"In euros, {display_name(top_eur)} is listed at {money(top_eur)} against a {compare_text(top_eur)} compare-at, a gap of {money_amount(savings_amount(top_eur), 'EUR')}. " if top_eur else "")
-                + "The two currencies are not converted or ranked against each other."
-            ),
-        ),
-        (
-            "Why are some Horizn prices in euros?",
-            "Horizn Studios' public cart currency is euros. This page shows that currency as stored and does not convert it to dollars.",
-        ),
-        (
-            "Where are the luggage sets?",
-            "This site has no luggage set with a checked price. Packing-cube sets are listed under bags.",
+            "Does a compare-at mean a holiday sale?",
+            "Only when that maker's product page still shows a higher compare-at next to the current price. This site does not add a was price of its own.",
         ),
     ]
     body = (
-        "<h1>Black Friday luggage deals 2026</h1>"
-        "<p>Black Friday 2026 is Friday, November 27. Cyber Monday is Monday, November 30. "
-        f"The table keeps every model that already has both a listed price and a higher compare-at. Prices checked {e(checked_label({'checked': CHECKED}))}. "
-        "Dollar gaps are listed before euro gaps. Nothing here is a predicted holiday percent off.</p>"
-        "<table class='stack'><thead><tr><th class='thumb'>Photo</th><th>Model</th><th>Listed price</th><th>Compare-at</th><th>Gap</th><th></th></tr></thead><tbody>"
-        + "".join(rank_rows) + "</tbody></table>"
-        + "<h2>Deal cards</h2>"
-        + "<p class='sub'>The same models as the table. Each photo is the image from that merchant's product page.</p>"
-        + "<div class='grid' id='deal-cards'>" + "".join(card(p, "card") for p in ranked) + "</div>"
-        + sections
-        + "<h2>What to expect on Black Friday</h2>"
-        "<p>Luggage prices often move from Black Friday through Cyber Monday, sometimes more than once. "
-        "Open the merchant page that day and use the price printed there. "
-        "A compare-at on a product page is the merchant's own reference price, not a holiday rate this site promises. "
-        "Check the size, the model name, and the return window before you buy. "
-        "This page does not estimate a weekend percent off.</p>"
+        "<h1>Holiday luggage deals, December 2026</h1>"
+        "<p>Black Friday 2026 luggage deals (archive). This address stays up so older links still open. "
+        "Black Friday 2026 was November 27, and Cyber Monday was November 30. It is not a current sale. "
+        f"Prices checked {e(checked)}. "
+        f"December lists are on <a href='{site_href('gifts/holiday-travel-gifts')}'>holiday travel gifts</a>.</p>"
+        + "<div class='grid'>" + "".join(card(p, "archive") for p in rows) + "</div>"
         + faq_html(faqs)
     )
-    title = "Black Friday Luggage Deals 2026"
-    desc = "Black Friday 2026 is November 27. Luggage deals ranked by the compare-at gap already stored, with Horizn prices kept in euros."
+    title = "Holiday luggage deals, December 2026"
+    desc = "Archive of the November 2026 luggage roundup. December prices are on the holiday travel gifts page, copied from each maker."
     page(
         "black-friday-luggage-deals",
         title,
@@ -1142,8 +1134,10 @@ def black_friday_page():
         body,
         [crumb_ld, faq_ld(faqs)],
         crumbs_html=crumb_html,
+        lastmod=hub_lastmod(rows),
+        canonical=abs_url("gifts/holiday-travel-gifts"),
     )
-    print(f"black friday: {len(ranked)} priced gaps, {linked} model links")
+    print(f"archive black-friday-luggage-deals items={len(rows)}")
 
 
 def hubs():
@@ -1255,8 +1249,8 @@ def hubs():
     best_page(
         "away-alternatives",
         "Away alternatives",
-        "Away The Carry-On in Jet Black was $275. This page lines it up with priced Travelpro and LEVEL8 carry-ons, plus Monos, Béis, Calpak, and Briggs & Riley.",
-        "Away The Carry-On in Jet Black was listed at $275, and The Bigger Carry-On in Jet Black at $295, on Away's own pages. Samsonite Freeform and Tumi are not listed because we do not have a verified product page or price for them.",
+        "Away The Carry-On lined up with priced Travelpro and LEVEL8 carry-ons, plus Monos, Béis, Calpak, and Briggs & Riley.",
+        "Away, Travelpro, LEVEL8, Monos, Béis, Calpak, and Briggs & Riley carry-ons, with the price each brand's page showed. Samsonite Freeform and Tumi are not listed because we do not have a verified product page or price for them.",
         [BY_ID[i] for i in alt_ids],
     )
 
@@ -1280,14 +1274,14 @@ def hubs():
         "Travelpro Platinum Elite vs Away The Carry-On",
         "travelpro-platinum-elite-carry-on-spinner",
         "away-the-carry-on",
-        "Travelpro lists the Platinum Elite carry-on spinner at $390 with overall size 23.5 x 14.5 x 9 in. Away lists The Carry-On in Jet Black at $275. Away's description we read did not include exterior inches, so that cell stays blank.",
+        "Travelpro Platinum Elite carry-on spinner and Away The Carry-On. The table uses the price and the measurements each product page listed.",
     )
     vs_page(
         "level8-voyageur-vs-away",
         "LEVEL8 Voyageur vs Away The Carry-On",
         "level8-voyageur-carry-on-20",
         "away-the-carry-on",
-        "LEVEL8 lists the Voyageur Carry-On 20 inch at $259.99, overall 15.1 x 9.8 x 21.3 in including handle and wheels. Away lists The Carry-On in Jet Black at $275 without exterior inches on the description we read.",
+        "LEVEL8 Voyageur Carry-On and Away The Carry-On. The table uses the price and the measurements each product page listed.",
     )
 
     gift_page(
@@ -1306,9 +1300,9 @@ def hubs():
     )
     gift_page(
         "holiday-travel-gifts",
-        "Holiday travel gifts",
-        "Holiday travel gifts with checked prices: a Platinum Elite carry-on, a Voyageur carry-on, a weekender, a duffel, packing cubes, and an H5 cabin case in euros.",
-        "Holiday shopping list of travel bags we could price. Horizn Studios is shown in euros because that is the shop currency. Nothing here is marked as a tested best gift.",
+        "Holiday travel gifts, December 2026",
+        "Holiday travel gifts for December 2026: a carry-on, a weekender, a duffel, packing cubes, and a cabin case, with prices copied from each maker.",
+        "December shopping list of travel bags already in the catalog. A price is shown only when that maker's page had one. Nothing here is marked as a tested best gift.",
         [
             "travelpro-platinum-elite-carry-on-spinner",
             "level8-voyageur-carry-on-20",
@@ -1322,13 +1316,16 @@ def hubs():
     gift_html, gift_ld = crumbs([(site_href(""), "Deals"), (None, "Gifts")])
     page(
         "gifts",
-        "Travel gift guides",
-        "Graduation and holiday travel gift pages. Each pick has a price copied from the merchant product page, and the button opens that page.",
-        "<h1>Travel gift guides</h1><div class='chips'>"
-        f"<a href='{site_href('gifts/graduation-travel-gifts')}'>Graduation travel gifts</a>"
-        f"<a href='{site_href('gifts/holiday-travel-gifts')}'>Holiday travel gifts</a></div>",
+        "Luggage gifts, December 2026",
+        "Holiday and graduation luggage gift lists for December 2026. Each pick uses a price copied from the merchant product page.",
+        "<h1>Luggage gifts</h1>"
+        f"<p class='sub'>Holiday travel gifts and graduation travel gifts for December 2026. Prices checked {e(checked_label({'checked': CHECKED}))}.</p>"
+        "<div class='chips'>"
+        f"<a href='{site_href('gifts/holiday-travel-gifts')}'>Holiday travel gifts</a>"
+        f"<a href='{site_href('gifts/graduation-travel-gifts')}'>Graduation travel gifts</a></div>",
         [gift_ld],
         crumbs_html=gift_html,
+        lastmod=hub_lastmod(PRODUCTS),
     )
 
 
@@ -1350,7 +1347,7 @@ def brand_pages():
         else:
             body = f"<h1>{e(merchant['name'])}</h1><p>We do not have a verified product page or a listed price for {e(merchant['name'])} yet.</p>"
             desc = f"{merchant['name']} on {NAME}. We do not have a verified product page or a listed price for this brand yet."
-        page(f"brands/{key}", f"{merchant['name']} luggage", desc[:170], body, [crumb_ld], crumbs_html=crumb_html)
+        page(f"brands/{key}", f"{merchant['name']} luggage", desc[:170], body, [crumb_ld], crumbs_html=crumb_html, lastmod=hub_lastmod(rows))
         chips.append((key, merchant["name"]))
     use_sid("brand", "index")
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (None, "Brands")])
@@ -1379,7 +1376,7 @@ def category_indexes():
 
 
 def write_meta():
-    today = CHECKED
+    today = date_of(CHECKED) or CONTENT_UPDATED
     urls = []
     seen = set()
     for url in PAGES:
@@ -1397,9 +1394,12 @@ def write_meta():
             raise SystemExit(f"sitemap URL is not on the site origin: {url}")
         # XML escaping only. html.escape also rewrites quotes, which a <loc> must not contain.
         loc = (url.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+        lastmod = PAGE_LASTMOD.get(url) or CONTENT_UPDATED
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(lastmod)):
+            raise SystemExit(f"sitemap lastmod is not a date: {url} {lastmod}")
         sm_lines.append("  <url>")
         sm_lines.append(f"    <loc>{loc}</loc>")
-        sm_lines.append(f"    <lastmod>{today}</lastmod>")
+        sm_lines.append(f"    <lastmod>{lastmod}</lastmod>")
         sm_lines.append("  </url>")
     sm_lines.append("</urlset>")
     sm_lines.append("")
@@ -1502,31 +1502,29 @@ def audit():
         raise SystemExit("robots.txt disallows a path")
     bf = open(os.path.join(OUT, "black-friday-luggage-deals", "index.html"), encoding="utf-8").read()
     if "FAQPage" not in bf:
-        raise SystemExit("black friday page missing FAQPage")
-    if "What to expect on Black Friday" not in bf:
-        raise SystemExit("black friday page missing the expectations section")
-    ranked = deals_with_savings()
+        raise SystemExit("archive page missing FAQPage")
+    if "Black Friday 2026 luggage deals (archive)" not in bf:
+        raise SystemExit("archive page is missing the archive label in the body")
+    gift_canon = abs_url("gifts/holiday-travel-gifts")
+    if f'rel="canonical" href="{e(gift_canon)}"' not in bf:
+        raise SystemExit("archive canonical is not the holiday travel gifts hub")
+    archive_rows = [p for p in PRODUCTS if listed(p)]
     cards = re.findall(r"<article class='card'>(.*?)</article>", bf)
-    if len(cards) != len(ranked):
-        raise SystemExit(f"black friday cards {len(cards)} != deals {len(ranked)}")
+    if len(cards) != len(archive_rows):
+        raise SystemExit(f"archive cards {len(cards)} != listed products {len(archive_rows)}")
     pictured = 0
     for chunk in cards:
         imgs = re.findall(r"<img\b[^>]*>", chunk)
         if not imgs:
             if chunk.startswith("<img"):
-                raise SystemExit("black friday card photo is not the first element")
+                raise SystemExit("archive card photo is not the first element")
             continue
         pictured += 1
         if not chunk.startswith("<img "):
-            raise SystemExit("black friday card does not start with the photo")
+            raise SystemExit("archive card does not start with the photo")
         tag = imgs[0]
         if "loading='lazy'" not in tag or " width='" not in tag or " height='" not in tag or " alt='" not in tag:
-            raise SystemExit(f"black friday card image is missing alt, size, or lazy: {tag}")
-    tbody = bf.find("<tbody>")
-    first_row_end = bf.find("</tr>", tbody)
-    first_img = bf.find("<img")
-    if tbody < 0 or first_img < 0 or not (tbody < first_img < first_row_end):
-        raise SystemExit("black friday first image is not inside the first table row")
+            raise SystemExit(f"archive card image is missing alt, size, or lazy: {tag}")
     for html_path in (
         os.path.join(dirpath, fn)
         for dirpath, _, files in os.walk(OUT)
@@ -1537,7 +1535,7 @@ def audit():
         for chunk in re.findall(r"<article class='card'>(.*?)</article>", page_html):
             if "<img" in chunk and not chunk.startswith("<img "):
                 raise SystemExit(f"card photo is not first in {os.path.relpath(html_path, OUT)}")
-    expected = sum(1 for product in ranked if hosted_image(product))
+    expected = sum(1 for product in archive_rows if hosted_image(product))
     if pictured != expected:
         raise SystemExit(f"black friday photos {pictured} != hosted images {expected}")
     for src in re.findall(r"<img\b[^>]*\bsrc='([^']+)'", bf):
@@ -1550,8 +1548,10 @@ def audit():
         if not rel.startswith("media/products/") or not os.path.isfile(os.path.join(OUT, rel)):
             raise SystemExit(f"black friday image is not a hosted file: {src}")
     home_html = open(os.path.join(OUT, "index.html"), encoding="utf-8").read()
-    if site_href("black-friday-luggage-deals") not in home_html or "nav-bf" not in home_html:
-        raise SystemExit("home or nav is missing the Black Friday link")
+    if "id='holiday-gifts'" not in home_html or site_href("gifts/holiday-travel-gifts") not in home_html:
+        raise SystemExit("home page is missing the holiday gift hub")
+    if site_href("gifts") not in home_html:
+        raise SystemExit("home page is missing the luggage gifts hub")
     if "Lowest checked carry-on" in home_html:
         raise SystemExit("home still duplicates the carry-on grid")
     if "Prices checked" not in home_html:
@@ -1589,8 +1589,41 @@ def audit():
                     pass
                 if f"href='{site_href('luggage/'+slug)}'" in text or f'href="{site_href("luggage/"+slug)}"' in text:
                     raise SystemExit(f"{rel} still links to {slug}")
-    if "data-label='Listed'" not in bf or "data-label='Compare-at'" not in bf or "data-label='Savings'" not in bf:
-        raise SystemExit("black friday table is missing price labels")
+    seasonal = re.compile(r"black friday|cyber monday", re.I)
+    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    for url_node in root.findall("sm:url", ns):
+        loc = (url_node.find("sm:loc", ns).text or "")
+        lastmod = (url_node.find("sm:lastmod", ns).text or "")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", lastmod):
+            raise SystemExit(f"sitemap lastmod is not a date: {loc} {lastmod}")
+        if lastmod > datetime.date.today().isoformat():
+            raise SystemExit(f"sitemap lastmod is in the future: {loc} {lastmod}")
+    stale = {"price": 10, "price_checked": "2020-01-01T00:00:00Z", "price_status": "shown", "currency": "USD"}
+    if resolved_price(stale) is not None:
+        raise SystemExit("a price older than 72 hours would still render")
+    fresh = {"price": 10, "price_checked": datetime.datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "price_status": "shown", "currency": "USD"}
+    if resolved_price(fresh) != 10:
+        raise SystemExit("a fresh price would not render")
+    for dirpath, _, files in os.walk(OUT):
+        for fn in files:
+            if not fn.endswith(".html"):
+                continue
+            text = open(os.path.join(dirpath, fn), encoding="utf-8").read()
+            title = re.search(r"<title>([^<]*)</title>", text)
+            h1 = re.search(r"<h1>([^<]*)</h1>", text)
+            og = re.search(r'<meta property="og:title" content="([^"]*)"', text)
+            fields = {
+                "title": html.unescape(title.group(1)) if title else "",
+                "h1": html.unescape(h1.group(1)) if h1 else "",
+                "og:title": html.unescape(og.group(1)) if og else "",
+            }
+            rel = os.path.relpath(os.path.join(dirpath, fn), OUT)
+            for name, value in fields.items():
+                if seasonal.search(value):
+                    raise SystemExit(f"{name} still mentions a past sale event: {rel}: {value}")
+            nav = text.split("<nav>", 1)[1].split("</nav>", 1)[0] if "<nav>" in text else ""
+            if seasonal.search(nav):
+                raise SystemExit(f"nav still names a past sale event: {rel}")
     print(f"built {deal_pages} luggage pages, {len(PAGES)} indexable URLs, origin {BASE}{PREFIX}/")
 
 

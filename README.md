@@ -6,7 +6,7 @@ Live site: https://luggagedealsdaily.com/
 
 ## What is in the catalog
 
-`data/catalog.json` is the only place outbound product URLs live. Each product is keyed by id. Prices and measurements were copied from the maker's public product page on 2026-11-15. A missing price stays missing. The page says "Check today's price" and does not invent a number.
+`data/catalog.json` is the only place outbound product URLs live. Each product is keyed by id. `scripts/refresh_prices.py` re-reads the price from the plain merchant product URL and stores it only when that page shows a number. A blocked page or a page with no price keeps `price` null. The site hides a price older than 72 hours and says "Check today's price". It does not invent a number or a compare-at the merchant page did not show.
 
 Pending Commission Junction merchants:
 
@@ -25,8 +25,15 @@ When a program is approved, set that merchant's `cj_click_url` to the CJ `https:
 
 ```bash
 python3 scripts/test_links.py
+python3 scripts/refresh_prices.py
 python3 scripts/build.py
 ```
+
+`refresh_prices.py` requests plain product URLs only. It does not request affiliate tracking hosts.
+
+## Price check
+
+`.github/workflows/refresh-prices.yml` runs every day at 11:00 UTC (06:00 US Eastern standard time) and on `workflow_dispatch`. It re-reads prices, rebuilds `site/`, commits `data/catalog.json` when a price changed, and deploys with GitHub Pages. Sitemap `lastmod` uses the catalog content date and each product's price-check date, not the build clock.
 
 Defaults match the custom domain:
 
