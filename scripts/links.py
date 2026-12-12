@@ -133,6 +133,60 @@ def add_sid(url, sid):
     return base + "?sid=" + sid_q + extra + frag
 
 
+_AWIN_CLICK = re.compile(
+    r"^https://www\.awin1\.com/cread\.php\?awinmid=\d+&awinaffid=\d+$"
+)
+
+
+def awin_deep_link(click_url, merchant_url):
+    """Text-only Awin deep link. Does not request the click host.
+
+    Shape: https://www.awin1.com/cread.php?awinmid=ID&awinaffid=ID&ued=<encoded product URL>
+    """
+    if not click_url:
+        return None
+    if not isinstance(click_url, str) or not _AWIN_CLICK.match(click_url):
+        raise ValueError("awin click url is not a https cread.php awinmid and awinaffid link")
+    if is_tracking_url(merchant_url) or is_banned_url(merchant_url):
+        raise ValueError("merchant url is not a plain product page")
+    parsed = urllib.parse.urlparse(merchant_url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError("merchant url is not https")
+    if not (parsed.path or "").startswith("/products/"):
+        raise ValueError("awin deep link needs a product path")
+    return click_url + "&ued=" + urllib.parse.quote(merchant_url, safe="")
+
+
+def is_awin_deeplink(url):
+    """True when the text is a cread.php deep link. Does not request it."""
+    if not isinstance(url, str) or not url.startswith("https://www.awin1.com/cread.php?"):
+        return False
+    parsed = urllib.parse.urlparse(url)
+    if parsed.hostname != "www.awin1.com" or parsed.path != "/cread.php" or parsed.fragment:
+        return False
+    # Keep the raw ued value. parse_qsl would decode it and hide a bad encoding.
+    pairs = []
+    for part in (parsed.query or "").split("&"):
+        if "=" not in part:
+            return False
+        key, value = part.split("=", 1)
+        pairs.append((key, value))
+    if [key for key, _ in pairs] != ["awinmid", "awinaffid", "ued"]:
+        return False
+    mid, aff, ued = (value for _, value in pairs)
+    if not mid.isdigit() or not aff.isdigit() or not ued:
+        return False
+    merchant = urllib.parse.unquote(ued)
+    if urllib.parse.quote(merchant, safe="") != ued:
+        return False
+    if is_tracking_url(merchant) or is_banned_url(merchant):
+        return False
+    merchant_parsed = urllib.parse.urlparse(merchant)
+    if merchant_parsed.scheme != "https" or not merchant_parsed.hostname:
+        return False
+    return (merchant_parsed.path or "").startswith("/products/")
+
+
 def cj_deep_link(click_url, merchant_url, sid):
     """Text-only CJ deep link. Does not request the click host."""
     if not click_url:
@@ -153,12 +207,20 @@ def cj_deep_link(click_url, merchant_url, sid):
     return linked + joiner + "url=" + urllib.parse.quote(merchant_url, safe="")
 
 
-def outbound_href(product_url, placement_sid, cj_click_url=None, affiliate=False):
-    """Href for a button. Plain product URL until a CJ click URL is configured."""
+def outbound_href(product_url, placement_sid, cj_click_url=None, affiliate=False, awin_click_url=None):
+    """Href for a button. Plain product URL until a click URL is configured.
+
+    A CJ link gets a sid query. An Awin link uses the cread.php ued form and
+    does not add sid. Neither form is requested.
+    """
     if not isinstance(product_url, str) or not product_url.startswith("https://"):
         return None
     if is_tracking_url(product_url) or is_banned_url(product_url):
         raise ValueError(f"refusing product url {product_url}")
+    if affiliate and cj_click_url and awin_click_url:
+        raise ValueError("product has both a CJ and an Awin click url")
+    if affiliate and awin_click_url:
+        return awin_deep_link(awin_click_url, product_url)
     if affiliate and cj_click_url:
         return cj_deep_link(cj_click_url, product_url, placement_sid)
     return product_url
