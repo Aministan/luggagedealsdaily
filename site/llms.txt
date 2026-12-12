@@ -1,6 +1,6 @@
 # LuggageDealsDaily
 # Owned by Amin Peracha
-# Prices checked 2026-12-05
+# Prices checked 2026-12-10
 
 https://luggagedealsdaily.com/luggage/travelpro-platinum-elite-carry-on-spinner/
 https://luggagedealsdaily.com/luggage/travelpro-platinum-elite-carry-on-rollaboard/
@@ -49,6 +49,10 @@ https://luggagedealsdaily.com/luggage/stuart-monaco-weekender/
 https://luggagedealsdaily.com/luggage/stuart-tabitomo-duffel/
 https://luggagedealsdaily.com/luggage/stuart-capstone-backpack/
 https://luggagedealsdaily.com/luggage/stuart-crosby-backpack/
+https://luggagedealsdaily.com/luggage/roam-carry-on/
+https://luggagedealsdaily.com/luggage/roam-carry-on-expandable/
+https://luggagedealsdaily.com/luggage/roam-check-in/
+https://luggagedealsdaily.com/luggage/roam-large-check-in/
 https://luggagedealsdaily.com/luggage/away-the-carry-on/
 https://luggagedealsdaily.com/luggage/away-the-bigger-carry-on/
 https://luggagedealsdaily.com/luggage/monos-carry-on-pro/
@@ -77,6 +81,7 @@ https://luggagedealsdaily.com/brands/travelpro/
 https://luggagedealsdaily.com/brands/level8/
 https://luggagedealsdaily.com/brands/horizn/
 https://luggagedealsdaily.com/brands/stuart/
+https://luggagedealsdaily.com/brands/roam/
 https://luggagedealsdaily.com/brands/away/
 https://luggagedealsdaily.com/brands/monos/
 https://luggagedealsdaily.com/brands/beis/

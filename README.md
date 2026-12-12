@@ -19,7 +19,9 @@ Pending Commission Junction merchants:
 
 Away, Monos, Samsonite, Tumi, Briggs & Riley, Béis, and Calpak are comparison pages. They are not affiliate links. Samsonite Freeform and Tumi have no verified product URL in this build, so those pages have no outbound button.
 
-When a program is approved, set that merchant's `cj_click_url` to the CJ `https://…/click-…` URL. The build appends `sid` in the form `{pagetype}-{slug}-{placement}` and does not request the click host. A CJ product feed can fill `products[].feed.price`, `feed.currency`, `feed.sku`, and a plain `feed.url` on the merchant's own host.
+When a Commission Junction program is approved, set that merchant's `cj_click_url` to the CJ `https://…/click-…` URL. The build appends `sid` in the form `{pagetype}-{slug}-{placement}` and does not request the click host. A CJ product feed can fill `products[].feed.price`, `feed.currency`, `feed.sku`, and a plain `feed.url` on the merchant's own host.
+
+ROAM Luggage is joined on Awin (advertiser `105119`, publisher `3177539`, stated commission 0–15%, 30-day cookie). `merchants.roam.awin_click_url` is the `cread.php` base. The build appends `ued` with the URL-encoded product page. Scripts do not request `awin1.com`. The catalog still stores the plain `roamluggage.com` product URL, which is the only URL a price or image script may open.
 
 ## Build
 

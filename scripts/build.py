@@ -205,7 +205,13 @@ def outbound(product, placement):
     merchant = MERCHANTS[product["merchant"]]
     placement_sid = sid(placement, "" if CTX["type"] == "deal" else product["id"])
     affiliate = product.get("role") == "affiliate"
-    href = links.outbound_href(url, placement_sid, merchant.get("cj_click_url"), affiliate=affiliate)
+    href = links.outbound_href(
+        url,
+        placement_sid,
+        merchant.get("cj_click_url"),
+        affiliate=affiliate,
+        awin_click_url=merchant.get("awin_click_url"),
+    )
     return href, placement_sid
 
 
@@ -672,10 +678,20 @@ def product_faqs(product):
             "We do not have a price copied from a current product page, so this page does not show a number.",
         )
     if plain_product_url(product):
-        q_link = (
-            "Where does the button go?",
-            f"It opens the {seller} product page in a new tab.",
+        merchant = MERCHANTS[product["merchant"]]
+        tracked = product.get("role") == "affiliate" and bool(
+            merchant.get("awin_click_url") or merchant.get("cj_click_url")
         )
+        if tracked:
+            q_link = (
+                "Where does the button go?",
+                f"It opens the {seller} product page in a new tab. The link is an affiliate link.",
+            )
+        else:
+            q_link = (
+                "Where does the button go?",
+                f"It opens the {seller} product page in a new tab.",
+            )
     else:
         q_link = (
             "Where can I buy it?",
@@ -994,10 +1010,10 @@ def static_pages():
     privacy = (
         "<h1>Privacy</h1>"
         f"<p>{e(NAME)} is a static site. It does not ask you to create an account, and this version does not set analytics cookies or embed a tracker.</p>"
-        "<p>Product buttons open another site. That site has its own privacy policy.</p>"
+        "<p>Product buttons open another site. Some of those links are affiliate links and pass through an affiliate network on the way to the maker's page. That site has its own privacy policy.</p>"
         "<p>Email the site owner through the contact published with the domain registration if you need a page changed. This page does not collect that message itself.</p>"
     )
-    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Buttons open merchant pages with no tracking parameter.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
+    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Some buttons are affiliate links that open the maker's page.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
 
     use_sid("disclosure", "")
     disclosure = (
@@ -1059,7 +1075,7 @@ def home():
         + "</p>"
         + faq_html(faqs)
     )
-    desc = f"Holiday luggage gifts for December 2026. Prices from Travelpro, LEVEL8, Horizn Studios, and Stuart & Lau, checked {checked_label({'checked': CHECKED})}."
+    desc = f"Holiday luggage gifts for December 2026. Prices from Travelpro, LEVEL8, Horizn Studios, Stuart & Lau, and ROAM Luggage, checked {checked_label({'checked': CHECKED})}."
     page("index.html", "Holiday luggage gifts, December 2026", desc, body, [faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(PRODUCTS))
 
 
@@ -1340,19 +1356,23 @@ def brand_pages():
         rows = [p for p in rows if listed(p)]
         rows = sorted(rows, key=lambda p: (p["category"], resolved_price(p) or 10**9))
         crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (site_href("brands"), "Brands"), (None, merchant["name"])])
+        page_title = merchant["name"] if merchant["name"].lower().endswith("luggage") else f"{merchant['name']} luggage"
         if rows:
             note = f"Prices checked {checked_label({'checked': CHECKED})}."
             body = f"<h1>{e(merchant['name'])}</h1><p>{e(note)}</p><div class='grid'>" + "".join(card(p) for p in rows) + "</div>"
-            desc = f"{merchant['name']} luggage on {NAME}. Prices checked {checked_label({'checked': CHECKED})}, copied from the maker's product page."
+            if merchant["name"].lower().endswith("luggage"):
+                desc = f"{merchant['name']} on {NAME}. Prices checked {checked_label({'checked': CHECKED})}, copied from the maker's product page."
+            else:
+                desc = f"{merchant['name']} luggage on {NAME}. Prices checked {checked_label({'checked': CHECKED})}, copied from the maker's product page."
         else:
             body = f"<h1>{e(merchant['name'])}</h1><p>We do not have a verified product page or a listed price for {e(merchant['name'])} yet.</p>"
             desc = f"{merchant['name']} on {NAME}. We do not have a verified product page or a listed price for this brand yet."
-        page(f"brands/{key}", f"{merchant['name']} luggage", desc[:170], body, [crumb_ld], crumbs_html=crumb_html, lastmod=hub_lastmod(rows))
+        page(f"brands/{key}", page_title, desc[:170], body, [crumb_ld], crumbs_html=crumb_html, lastmod=hub_lastmod(rows))
         chips.append((key, merchant["name"]))
     use_sid("brand", "index")
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (None, "Brands")])
     links_html = "".join(f"<a href='{site_href('brands/'+key)}'>{e(label)}</a>" for key, label in chips)
-    page("brands", "Luggage brands", "Brand pages for Travelpro, LEVEL8, Horizn Studios, and Stuart & Lau, plus Away, Monos, Béis, Calpak, Briggs & Riley, Samsonite, and Tumi.", f"<h1>Brands</h1><div class='chips'>{links_html}</div>", [crumb_ld], crumbs_html=crumb_html)
+    page("brands", "Luggage brands", "Brand pages for Travelpro, LEVEL8, Horizn Studios, Stuart & Lau, and ROAM Luggage, plus Away, Monos, Béis, Calpak, Briggs & Riley, Samsonite, and Tumi.", f"<h1>Brands</h1><div class='chips'>{links_html}</div>", [crumb_ld], crumbs_html=crumb_html)
 
 
 def category_indexes():
@@ -1443,6 +1463,38 @@ def write_meta():
     )
 
 
+def approved_awin_href(href):
+    """An Awin button this catalog is allowed to print. The URL is not requested."""
+    href = html.unescape(href)
+    if not links.is_awin_deeplink(href):
+        return False
+    parsed = urllib.parse.urlparse(href)
+    pairs = dict(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))
+    base = (
+        "https://www.awin1.com/cread.php"
+        f"?awinmid={pairs.get('awinmid', '')}&awinaffid={pairs.get('awinaffid', '')}"
+    )
+    merchant_url = urllib.parse.unquote(pairs.get("ued") or "")
+    path = urllib.parse.urlparse(merchant_url).path or ""
+    if not path.startswith("/products/") or path.rstrip("/") == "/products":
+        return False
+    for merchant in MERCHANTS.values():
+        if merchant.get("awin_click_url") != base:
+            continue
+        home_host = links.host_of(merchant.get("homepage") or "")
+        if home_host and links.host_is(links.host_of(merchant_url), home_host):
+            return True
+    return False
+
+
+def without_approved_awin(text):
+    def repl(match):
+        if approved_awin_href(match.group(1)):
+            return ""
+        return match.group(0)
+    return re.sub(r'href="(https?://[^"]+)"', repl, text)
+
+
 def audit():
     banned = ("anrdoezrs.net", "jdoqocy.com", "tkqlhce.com", "dpbolvw.net", "kqzyfj.com", "emjcd.com", "awin1.com", "linksynergy.com", "amazon.", "ebay.com", "walmart.com", "nordstromrack.com", "sephora.com")
     deal_pages = 0
@@ -1451,7 +1503,7 @@ def audit():
             if not fn.endswith(".html"):
                 continue
             text = open(os.path.join(dirpath, fn), encoding="utf-8").read()
-            low = text.lower()
+            low = without_approved_awin(text).lower()
             for host in banned:
                 if host in low:
                     raise SystemExit(f"{fn} contains {host}")
@@ -1476,6 +1528,8 @@ def audit():
                 for href in re.findall(r'href="(https?://[^"]+)"', text):
                     if "sid=" in href:
                         raise SystemExit(f"{rel}: sid query on {href}")
+                    if approved_awin_href(href):
+                        continue
                     if links.is_tracking_url(href) or links.is_banned_url(href):
                         raise SystemExit(f"{rel}: bad outbound {href}")
     if deal_pages < 30:

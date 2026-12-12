@@ -30,6 +30,18 @@ def main():
         raise SystemExit(f"deep link shape changed: {deep}")
     if links.is_tracking_url(plain):
         raise SystemExit("plain host looked like tracking")
+    roam = "https://www.roamluggage.com/products/carry-on"
+    awin_base = "https://www.awin1.com/cread.php?awinmid=105119&awinaffid=3177539"
+    awin = links.outbound_href(roam, sid, awin_click_url=awin_base, affiliate=True)
+    expected = awin_base + "&ued=https%3A%2F%2Fwww.roamluggage.com%2Fproducts%2Fcarry-on"
+    if awin != expected:
+        raise SystemExit(f"awin deep link shape changed: {awin}")
+    if "sid=" in awin or not links.is_awin_deeplink(awin):
+        raise SystemExit(f"awin deep link was not recognized: {awin}")
+    if links.safe_request_url(awin) is not None or links.safe_request_url(awin_base) is not None:
+        raise SystemExit("awin url was treated as requestable")
+    if links.outbound_href(roam, sid, awin_click_url=awin_base, affiliate=False) != roam:
+        raise SystemExit("non-affiliate product was wrapped in an awin link")
     try:
         links.outbound_href("https://www.amazon.com/dp/test", sid, affiliate=False)
     except ValueError:
