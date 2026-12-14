@@ -402,7 +402,7 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
 <header><a class="logo" href="{site_href("")}">Luggage<span>Deals</span>Daily</a><input class="nav-toggle" id="nav-toggle" type="checkbox"><label class="nav-burger" for="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></label><nav>{nav}</nav></header>
 <main>{crumbs_html}{body}</main>
 <footer>
-<p>We may earn a commission if you buy through a link on this site. That does not change the price. <a href="{site_href("disclosure")}">Affiliate disclosure</a>.</p>
+<p>If a page contains a paid link, that page says so above its first product button. <a href="{site_href("disclosure")}">Affiliate disclosure</a>.</p>
 <p>Prices and measurements are copied from the maker's public product page on the date shown. We do not publish a price, rating, or measurement we did not read there.</p>
 <p>© {CHECKED[:4]} {e(NAME)} · {e(OWNER)} · <a href="{site_href("about")}">About</a> · <a href="{site_href("privacy")}">Privacy</a> · <a href="{site_href("disclosure")}">Disclosure</a> · <a href="{PREFIX}/llms.txt">llms.txt</a> · <a href="{PREFIX}/sitemap.xml">sitemap</a></p>
 </footer></body></html>"""
@@ -1082,7 +1082,7 @@ def static_pages():
         "Each deal shows a price and the measurements copied from the maker's own product page.</p>"
         "<p>A price appears only when it was on that page. If it was not, the deal says to check today's price and does not guess a number.</p>"
         "<p>How this site is made: pages are generated from a product catalog, and an automated daily job re-reads merchant prices. Measurements and comparison notes come from maker pages, not hands-on testing, unless a page explicitly says otherwise. Automation keeps prices current; it does not create test results or ratings.</p>"
-        f"<p>Buttons leave this site and open the maker's page. Some of those links may earn us a commission, at no extra cost to you. "
+        f"<p>Buttons leave this site and open the maker's page. If a page contains a paid link, that page says so above its first product button. "
         f"<a href='{site_href('disclosure')}'>Affiliate disclosure</a>.</p>"
     )
     page("about", f"About {NAME}", f"{NAME} is owned by {OWNER}. Prices are copied from each maker's product page, and we do not guess a number.", about_body, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "About")])[0])
@@ -1091,19 +1091,19 @@ def static_pages():
     privacy = (
         "<h1>Privacy</h1>"
         f"<p>{e(NAME)} is a static site. It does not ask you to create an account, and this version does not set analytics cookies or embed a tracker.</p>"
-        "<p>Product buttons open another site. Some of those links are affiliate links and pass through an affiliate network on the way to the maker's page. That site has its own privacy policy.</p>"
+        "<p>Product buttons open another site. If a page contains a paid link, that page says so above its first product button. That site has its own privacy policy.</p>"
         "<p>Email the site owner through the contact published with the domain registration if you need a page changed. This page does not collect that message itself.</p>"
     )
-    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Some buttons are affiliate links that open the maker's page.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
+    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Product buttons open the maker's page.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
 
     use_sid("disclosure", "")
     disclosure = (
         "<h1>Affiliate disclosure</h1>"
-        f"<p>{e(NAME)} is owned by {e(OWNER)}. Some links on this site may be affiliate links. "
-        "If you buy through one, we may earn a commission. That does not add anything to the price you pay.</p>"
+        f"<p>{e(NAME)} is owned by {e(OWNER)}. "
+        "If a page contains a paid link, that page says so above its first product button.</p>"
         "<p>A button opens the maker's own product page. The price on that page is the one that matters.</p>"
     )
-    page("disclosure", f"Affiliate disclosure · {NAME}", f"{NAME} may earn a commission if you buy through a link. That does not change the price on the maker's page.", disclosure, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Disclosure")])[0])
+    page("disclosure", f"Affiliate disclosure · {NAME}", f"If a page on {NAME} contains a paid link, that page says so above its first product button.", disclosure, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Disclosure")])[0])
 
 
 def home():
