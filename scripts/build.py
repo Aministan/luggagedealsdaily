@@ -867,6 +867,7 @@ def vs_page(slug, title, left_id, right_id, intro):
         ("Weight", "weight"),
         ("Volume", "volume"),
         ("Shell", "shell"),
+        ("Material", "material"),
     ):
         rows += (
             f"<tr><th>{e(label)}</th>"
@@ -892,11 +893,49 @@ def vs_page(slug, title, left_id, right_id, intro):
         "Did you test these bags?",
         "No. The table repeats the price and the measurements printed on each product page. It is not a wear test.",
     )]
+    tracked = any(
+        links.is_tracking_url(outbound(product, "table")[0] or "")
+        for product in (a, b)
+    )
+    if tracked:
+        disclosure = (
+            "<p class='meta'>Disclosure: some product buttons on this page are "
+            "affiliate links, and we may earn a commission if you buy through "
+            "one. That does not change the price on the maker's page.</p>"
+        )
+    else:
+        disclosure = (
+            "<p class='meta'>Disclosure: the product buttons on this page are "
+            "plain links to each maker's own page, and we do not earn a "
+            "commission from them.</p>"
+        )
+    verdict = ""
+    if slug == "level8-voyageur-vs-away":
+        verdict = (
+            "<div class='box'><h2>Which one fits your trip?</h2>"
+            f"<p>{e(price_compare_sentence(a, b))}</p>"
+            "<p>Choose the LEVEL8 Voyageur if the lower listed price, 2 L more "
+            "stated capacity (43 L vs 41 L), and wide handle matter most, and "
+            "your airline does not strictly enforce width and depth. Choose "
+            "Away The Carry-On if the lighter weight (7.5 lb vs 8.1 lb), "
+            "100-day trial, and dimensions closer to common limits matter more.</p>"
+            "<p><strong>Airline fit warning:</strong> on maker dimensions, "
+            "neither strictly fits Delta's listed 22 x 14 x 9 in box or 45 "
+            "linear inch total. The LEVEL8 is 46.2 linear inches and the Away "
+            "is 45.5 linear inches. Choose neither without checking your "
+            "airline if strict carry-on compliance is the priority. See our "
+            f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules guide</a>; "
+            "Delta is currently the only airline there with a sourced numeric limit.</p>"
+            "<p>We did not hands-on test either suitcase. Specs and prices are "
+            f"from the maker pages checked {e(checked_label(a))}.</p></div>"
+        )
     body = (
         f"<h1>{e(title)}</h1><p>{e(intro)}</p>"
+        + disclosure
         + "<div class='box'><table class='stack'><thead><tr><th></th><th>"
         + f"<a href='{site_href('luggage/'+a['id'])}'>{e(display_name(a))}</a></th><th>"
         + f"<a href='{site_href('luggage/'+b['id'])}'>{e(display_name(b))}</a></th></tr></thead><tbody>{rows}</tbody></table></div>"
+        + verdict
         + faq_html(faqs)
         + "<div class='grid'>" + card(a) + card(b) + "</div>"
     )
@@ -922,7 +961,13 @@ def price_compare_sentence(a, b):
     if pa == pb:
         return f"Both pages listed {money(a)} on {checked_label(a)}."
     low, high = (a, b) if pa < pb else (b, a)
-    return f"{display_name(low)} is the lower listed price at {money(low)}. {display_name(high)} is listed at {money(high)}. Prices checked {checked_label(a)}."
+    difference = abs(pb - pa)
+    symbol = "$" if resolved_currency(a) == "USD" else "€"
+    return (
+        f"{display_name(low)} is {symbol}{difference:,.2f} cheaper at {money(low)}. "
+        f"{display_name(high)} is listed at {money(high)}, "
+        f"{symbol}{difference:,.2f} more. Prices checked {checked_label(a)}."
+    )
 
 
 def gift_page(slug, title, desc, intro, ids):
@@ -1001,6 +1046,7 @@ def static_pages():
         f"<p>{e(NAME)} is a luggage and travel-accessory deal site run by {e(OWNER)}. "
         "Each deal shows a price and the measurements copied from the maker's own product page.</p>"
         "<p>A price appears only when it was on that page. If it was not, the deal says to check today's price and does not guess a number.</p>"
+        "<p>How this site is made: pages are generated from a product catalog, and an automated daily job re-reads merchant prices. Measurements and comparison notes come from maker pages, not hands-on testing, unless a page explicitly says otherwise. Automation keeps prices current; it does not create test results or ratings.</p>"
         f"<p>Buttons leave this site and open the maker's page. Some of those links may earn us a commission, at no extra cost to you. "
         f"<a href='{site_href('disclosure')}'>Affiliate disclosure</a>.</p>"
     )
