@@ -925,7 +925,7 @@ def vs_page(slug, title, left_id, right_id, intro):
             "is 45.5 linear inches. Choose neither without checking your "
             "airline if strict carry-on compliance is the priority. See our "
             f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules guide</a>; "
-            "Delta is currently the only airline there with a sourced numeric limit.</p>"
+            "it lists the sourced limits we checked on December 14, 2026.</p>"
             "<p>We did not hands-on test either suitcase. Specs and prices are "
             f"from the maker pages checked {e(checked_label(a))}.</p></div>"
         )
@@ -945,7 +945,7 @@ def vs_page(slug, title, left_id, right_id, intro):
             "without checking your airline if strict carry-on compliance is "
             "the priority. See our "
             f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules guide</a>; "
-            "Delta is currently the only airline there with a sourced numeric limit.</p>"
+            "it lists the sourced limits we checked on December 14, 2026.</p>"
             "<p>We did not hands-on test either suitcase. Specs and prices are "
             f"from the maker pages checked {e(checked_label(a))}.</p></div>"
         )
@@ -1023,41 +1023,56 @@ def gift_page(slug, title, desc, intro, ids):
 
 def airline_page():
     use_sid("guide", "carry-on-size-rules")
-    delta = OUTBOUND["delta-carry-on-policy"]
-    southwest = OUTBOUND["southwest-carry-on-policy"]
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (site_href("best"), "Best of"), (None, "Carry-on size rules")])
-    # Links are plain informational URLs stored in the catalog, not product affiliate links.
-    use_sid("guide", "carry-on-size-rules")
-    delta_sid = sid("policy")
-    sw_sid = sid("policy2")
+    # Official airline pages checked December 14, 2026. Ordinary editorial
+    # citations, not affiliate links. Spirit has no number because its own
+    # numeric page was not retrieved that day.
+    airlines = [
+        ("Delta", "22 x 14 x 9 in; 45 linear in", "Wheels and handles included. No weight or numeric personal-item limit stated; personal item must fit under the seat. Small Delta Connection planes, partners, and full bins can be stricter.", "https://www.delta.com/us/en/baggage/carry-on-baggage"),
+        ("American", "22 x 14 x 9 in", "Wheels and handles included; must fit the airport sizer. Personal item 18 x 14 x 8 in. Some airports, planes, and regional flights can be stricter.", "https://www.aa.com/web/i18n/travel-info/baggage/carry-on-baggage.html"),
+        ("United", "22 x 14 x 9 in", "Wheels and handles included. Personal item 17 x 10 x 9 in. Basic Economy is usually personal item only.", "https://www.united.com/en/us/fly/baggage.html"),
+        ("JetBlue", "22 x 14 x 9 in", "Wheels and handles included; no current weight restriction stated. Personal item 17 x 13 x 8 in.", "https://www.jetblue.com/help/carry-on-bags"),
+        ("Alaska", "22 x 14 x 9 in", "Wheels and handles included. No numeric personal-item limit on the page read; anything additional or larger must be checked.", "https://www.alaskaair.com/content/travel-info/fly-alaska/travel-tips"),
+        ("Southwest", "24 x 16 x 10 in", "External dimensions. No numeric personal-item limit shown; bags must stow under the seat or overhead.", "https://www.southwest.com/html/customer-service/travel-fees.html"),
+        ("Frontier", "24 x 16 x 10 in; 35 lb max", "Personal item 14 x 18 x 8 in including handles, wheels, and straps. A carry-on is usually purchased or in a bundle.", "https://faq.flyfrontier.com/help/bags-seats-general-info-what-are-the-sizes-and-weight-limits-for-bags"),
+        ("Spirit", "Not verified yet", "We could not read a numeric limit on Spirit's own page on December 14, 2026, so we do not print one. Check Spirit before you fly.", None),
+    ]
+    rows = ""
+    for name, limit, caveat, url in airlines:
+        source = f"<a rel='noopener' target='_blank' href='{e(url)}'>{e(name)} official page</a><br>Checked December 14, 2026" if url else "Checked December 14, 2026"
+        rows += f"<tr><th>{e(name)}</th><td data-label='Carry-on max'>{e(limit)}</td><td data-label='Caveats'>{e(caveat)}</td><td data-label='Source'>{source}</td></tr>"
     faqs = [(
-        "What carry-on size does Delta publish?",
-        delta["quote"] + f" That sentence is from Delta's carry-on baggage page as read on {checked_label({'checked': delta['checked']})}.",
+        "Which airlines publish a 22 x 14 x 9 inch carry-on box?",
+        "Delta, American, United, JetBlue, and Alaska did on the official pages we checked on December 14, 2026. Delta also caps the total at 45 linear inches.",
     ), (
-        "What about American, United, JetBlue, Alaska, Spirit, and Frontier?",
-        "This build does not print a number for those airlines. Their pages did not return a measurement we could copy. Check the airline's own site before you fly, and compare it with the overall size on the suitcase page, wheels and handles included, when the maker lists one.",
+        "Why is Spirit not given a number?",
+        "We could not read a numeric limit on Spirit's own page that day, so this guide does not guess one from another site.",
     ), (
-        "Does Southwest publish a size on the page we opened?",
-        "We opened Southwest's carry-on article and did not get the size text in the HTML, so this page does not quote one. The article link is below.",
+        "Does fitting the published box guarantee my bag flies in the cabin?",
+        "No. Regional planes, basic fares, partner flights, sizers, and full bins can change the outcome. Treat this as planning math, not a promise at the gate.",
     )]
     body = (
         "<h1>Carry-on size rules by airline</h1>"
-        "<p>Airline limits change, and a suitcase's overall size includes wheels and handles when the maker says so. "
-        "This page quotes only the measurement we could read on the airline's own page.</p>"
-        f"<div class='box'><h2 style='margin-top:0'>Delta</h2><p>{e(delta['quote'])}</p>"
-        f"<p><a rel='noopener noreferrer' target='_blank' data-sid='{e(delta_sid)}' href='{e(delta['url'])}'>{e(delta['label'])}</a></p></div>"
-        f"<div class='box'><h2 style='margin-top:0'>Southwest</h2>"
-        "<p>Southwest's carry-on article responded, and the HTML we read did not include a size figure. Use the airline's page for the current rule.</p>"
-        f"<p><a rel='noopener noreferrer' target='_blank' data-sid='{e(sw_sid)}' href='{e(southwest['url'])}'>{e(southwest['label'])}</a></p></div>"
-        "<div class='box'><h2 style='margin-top:0'>Other airlines</h2>"
-        "<p>American, United, JetBlue, Alaska, Spirit, and Frontier are not given a number here. Open each airline's baggage page before a trip.</p></div>"
+        "<p>Airline limits change, and the number that counts is the outside of the bag, wheels and handles included where the airline says so. "
+        "We checked each airline's own page on December 14, 2026 and print only what we could read there.</p>"
+        "<p>Five airlines we checked use the same box: Delta, American, United, JetBlue, and Alaska all publish 22 x 14 x 9 inches. "
+        "Delta also caps the total at 45 linear inches. Southwest and Frontier publish a larger 24 x 16 x 10 inch box, and Frontier adds a 35 pound limit.</p>"
+        "<div class='box'><table class='stack'><thead><tr><th>Airline</th><th>Carry-on max</th><th>Caveats</th><th>Source</th></tr></thead>"
+        f"<tbody>{rows}</tbody></table></div>"
+        "<div class='box'><h2 style='margin-top:0'>What that means for three bags we compare</h2>"
+        "<p>On maker dimensions, not measurements by us, none of these three strictly fits the 22 x 14 x 9 inch box. "
+        "Away The Carry-On (22 x 14.4 x 9.1 in, 45.5 linear inches) is 0.4 in too wide and 0.1 in too deep. "
+        "The LEVEL8 Voyageur (21.3 x 15.1 x 9.8 in, 46.2 linear inches) is 1.1 in too wide and 0.8 in too deep. "
+        "The Travelpro Platinum Elite (23.5 x 14.5 x 9 in, 47.0 linear inches before expansion) is 1.5 in too long and 0.5 in too wide. "
+        "All three also exceed Delta's 45 linear inch cap.</p>"
+        "<p>All three fit Southwest and Frontier's stated 24 x 16 x 10 inch box on maker dimensions, the Travelpro only before expansion. "
+        "Frontier's 35 pound packed-weight limit still applies. Dimension order and a physical sizer may matter, and real enforcement can differ.</p></div>"
         + faq_html(faqs)
         + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Carry-on pages with a checked price</a>"
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
     )
-    desc = "Delta's carry-on page lists 22 x 14 x 9 inches, handles and wheels included, and a 45 linear inch total. Other airlines are not given a guessed size."
-    page("guides/carry-on-size-rules", "Carry-on size rules by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html)
-
+    desc = "Official carry-on limits checked December 14, 2026: five airlines at 22 x 14 x 9 inches, Southwest and Frontier larger, Spirit unverified."
+    page("guides/carry-on-size-rules", "Carry-on size rules by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-14")
 
 def static_pages():
     use_sid("about", "")
