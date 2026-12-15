@@ -35,13 +35,20 @@ PRODUCTS = CATALOG["products"]
 BY_ID = {p["id"]: p for p in PRODUCTS}
 OUTBOUND = CATALOG["outbound"]
 
-# Page-scoped LEVEL8 affiliate link: only the two LEVEL8 buttons on this
-# comparison. Never set a merchant-level awin_click_url for this, or the
-# tracking would leak to every LEVEL8 page.
-# Exact Awin-generated deep link (LEVEL8 Cases 94771, publisher 3177539).
+# Page-scoped LEVEL8 affiliate links: the comparison, each approved
+# suitcase's own product page, and the LEVEL8 brand page only. Never set a
+# merchant-level awin_click_url, or tracking would leak to every template.
+# Exact Awin-generated deep links (LEVEL8 Cases 94771, publisher 3177539).
 LEVEL8_VS_AWAY_SLUG = "level8-voyageur-vs-away"
 LEVEL8_VS_AWAY_PRODUCT_ID = "level8-voyageur-carry-on-20"
-LEVEL8_VS_AWAY_AWIN_URL = "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Fvoyageur-carry-on-20"
+LEVEL8_AWIN_URLS = {
+    "level8-voyageur-carry-on-20": "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Fvoyageur-carry-on-20",
+    "level8-voyageur-checked-28": "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Flarge-luggage-with-wide-handle-level8-voyageur",
+    "level8-luminous-carry-on-20": "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Felegance-20-luggage",
+    "level8-luminous-checked-24": "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Felegance-luggage-24",
+    "level8-hegent-carry-on-20": "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Fhegent-carry-on-luggage-20",
+}
+LEVEL8_VS_AWAY_AWIN_URL = LEVEL8_AWIN_URLS[LEVEL8_VS_AWAY_PRODUCT_ID]
 
 BASE = os.environ.get("SITE_URL", "https://luggagedealsdaily.com").strip()
 _parts = urllib.parse.urlsplit(BASE)
@@ -212,12 +219,13 @@ def outbound(product, placement):
         return None, sid(placement, "" if CTX["type"] == "deal" else product["id"])
     merchant = MERCHANTS[product["merchant"]]
     placement_sid = sid(placement, "" if CTX["type"] == "deal" else product["id"])
-    if (
-        CTX["type"] == "vs"
-        and CTX["slug"] == LEVEL8_VS_AWAY_SLUG
-        and product["id"] == LEVEL8_VS_AWAY_PRODUCT_ID
+    if product["id"] in LEVEL8_AWIN_URLS and (
+        (CTX["type"] == "vs" and CTX["slug"] == LEVEL8_VS_AWAY_SLUG
+         and product["id"] == LEVEL8_VS_AWAY_PRODUCT_ID)
+        or (CTX["type"] == "deal" and CTX["slug"] == product["id"])
+        or (CTX["type"] == "brand" and CTX["slug"] == "level8")
     ):
-        return LEVEL8_VS_AWAY_AWIN_URL, placement_sid
+        return LEVEL8_AWIN_URLS[product["id"]], placement_sid
     affiliate = product.get("role") == "affiliate"
     href = links.outbound_href(
         url,
@@ -233,7 +241,7 @@ def ext_a(product, placement, label, cls="btn"):
     href, placement_sid = outbound(product, placement)
     if not href:
         return ""
-    rel = "nofollow sponsored noopener" if href == LEVEL8_VS_AWAY_AWIN_URL else links.rel_for(href)
+    rel = "nofollow sponsored noopener" if href in LEVEL8_AWIN_URLS.values() else links.rel_for(href)
     klass = f' class="{cls}"' if cls else ""
     return (
         f'<a{klass} rel="{rel}" target="_blank" data-sid="{e(placement_sid)}" '
@@ -693,8 +701,10 @@ def product_faqs(product):
         )
     if plain_product_url(product):
         merchant = MERCHANTS[product["merchant"]]
-        tracked = product.get("role") == "affiliate" and bool(
-            merchant.get("awin_click_url") or merchant.get("cj_click_url")
+        tracked = product["id"] in LEVEL8_AWIN_URLS or (
+            product.get("role") == "affiliate" and bool(
+                merchant.get("awin_click_url") or merchant.get("cj_click_url")
+            )
         )
         if tracked:
             q_link = (
@@ -777,9 +787,17 @@ def render_product(product):
         (None, name),
     ])
     faqs = product_faqs(product)
+    disclosure = (
+        "<p class='meta'>Disclosure: if you buy through the LEVEL8 button "
+        "for this suitcase, we earn a commission from LEVEL8. Other product "
+        "buttons on this page are plain links and do not pay us. We have not "
+        "hands-on tested this suitcase.</p>"
+        if product["id"] in LEVEL8_AWIN_URLS else ""
+    )
     body = (
         f"<h1>{e(name)}</h1>"
         f"<p class='sub'>{e(product['brand'])} · {e(product['category'].replace('-', ' '))}</p>"
+        + disclosure
         + lead(product)
         + photo(product)
         + spec_rows(product)
@@ -1461,7 +1479,15 @@ def brand_pages():
         page_title = merchant["name"] if merchant["name"].lower().endswith("luggage") else f"{merchant['name']} luggage"
         if rows:
             note = f"Prices checked {checked_label({'checked': CHECKED})}."
-            body = f"<h1>{e(merchant['name'])}</h1><p>{e(note)}</p><div class='grid'>" + "".join(card(p) for p in rows) + "</div>"
+            disclosure = (
+                "<p class='meta'>Disclosure: if you buy through the LEVEL8 buttons "
+                "for the Voyageur Carry-On, Voyageur Checked, Luminous Textured "
+                "Carry-On, Luminous Textured Checked, or Hegent Carry-On, we earn "
+                "a commission from LEVEL8. The Road Runner and packing-cube "
+                "buttons are plain links and do not pay us.</p>"
+                if key == "level8" else ""
+            )
+            body = f"<h1>{e(merchant['name'])}</h1><p>{e(note)}</p>{disclosure}<div class='grid'>" + "".join(card(p) for p in rows) + "</div>"
             if merchant["name"].lower().endswith("luggage"):
                 desc = f"{merchant['name']} on {NAME}. Prices checked {checked_label({'checked': CHECKED})}, copied from the maker's product page."
             else:
@@ -1566,31 +1592,8 @@ def write_meta():
 
 
 def approved_awin_href(href):
-    """An Awin button this catalog is allowed to print. The URL is not requested."""
-    href = html.unescape(href)
-    if href == LEVEL8_VS_AWAY_AWIN_URL:
-        # Exact page-scoped constant only; audit() also requires it exactly
-        # twice, only on the LEVEL8 vs Away comparison.
-        return True
-    if not links.is_awin_deeplink(href):
-        return False
-    parsed = urllib.parse.urlparse(href)
-    pairs = dict(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))
-    base = (
-        "https://www.awin1.com/cread.php"
-        f"?awinmid={pairs.get('awinmid', '')}&awinaffid={pairs.get('awinaffid', '')}"
-    )
-    merchant_url = urllib.parse.unquote(pairs.get("ued") or "")
-    path = urllib.parse.urlparse(merchant_url).path or ""
-    if not path.startswith("/products/") or path.rstrip("/") == "/products":
-        return False
-    for merchant in MERCHANTS.values():
-        if merchant.get("awin_click_url") != base:
-            continue
-        home_host = links.host_of(merchant.get("homepage") or "")
-        if home_host and links.host_is(links.host_of(merchant_url), home_host):
-            return True
-    return False
+    """Only the five exact page-scoped LEVEL8 URLs. The URL is not requested."""
+    return html.unescape(href) in LEVEL8_AWIN_URLS.values()
 
 
 def without_approved_awin(text):
@@ -1619,9 +1622,17 @@ def audit():
             if fn == "index.html" and "luggage" in dirpath:
                 pass
             rel = os.path.relpath(os.path.join(dirpath, fn), OUT)
-            level8_count = html.unescape(text).count(LEVEL8_VS_AWAY_AWIN_URL)
-            if level8_count:
-                level8_paid_pages[rel] = level8_count
+            unescaped = html.unescape(text)
+            counts = {
+                product_id: unescaped.count(url)
+                for product_id, url in LEVEL8_AWIN_URLS.items() if unescaped.count(url)
+            }
+            if counts:
+                level8_paid_pages[rel] = counts
+                disclosure_at = text.find("Disclosure:")
+                paid_at = min(text.find(url.replace("&", "&amp;")) for url in LEVEL8_AWIN_URLS.values() if url in unescaped)
+                if disclosure_at < 0 or disclosure_at > paid_at:
+                    raise SystemExit(f"{rel}: paid LEVEL8 link before disclosure")
             if rel.startswith("luggage" + os.sep) and fn == "index.html":
                 deal_pages += 1
                 lead_at = text.find("lead-offer")
@@ -1642,7 +1653,14 @@ def audit():
                         continue
                     if links.is_tracking_url(href) or links.is_banned_url(href):
                         raise SystemExit(f"{rel}: bad outbound {href}")
-    expected_level8 = {os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html"): 2}
+    expected_level8 = {
+        os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html"): {LEVEL8_VS_AWAY_PRODUCT_ID: 2},
+        os.path.join("brands", "level8", "index.html"): {product_id: 1 for product_id in LEVEL8_AWIN_URLS},
+        **{
+            os.path.join("luggage", product_id, "index.html"): {product_id: 1}
+            for product_id in LEVEL8_AWIN_URLS
+        },
+    }
     if level8_paid_pages != expected_level8:
         raise SystemExit(f"LEVEL8 paid link pages {level8_paid_pages} != {expected_level8}")
     if deal_pages < 30:
