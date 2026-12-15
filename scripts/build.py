@@ -1105,7 +1105,8 @@ def airline_page():
         "The Travelpro Platinum Elite (23.5 x 14.5 x 9 in, 47.0 linear inches before expansion) is 1.5 in too long and 0.5 in too wide. "
         "All three also exceed Delta's 45 linear inch cap.</p>"
         "<p>All three fit Southwest and Frontier's stated 24 x 16 x 10 inch box on maker dimensions, the Travelpro only before expansion. "
-        "Frontier's 35 pound packed-weight limit still applies. Dimension order and a physical sizer may matter, and real enforcement can differ.</p></div>"
+        "Frontier's 35 pound packed-weight limit still applies. Dimension order and a physical sizer may matter, and real enforcement can differ.</p>"
+        + "<p>For the full maker specs and prices behind that math, see our <a href='" + site_href("vs/level8-voyageur-vs-away") + "'>LEVEL8 Voyageur vs Away comparison</a> and <a href='" + site_href("vs/travelpro-platinum-elite-vs-away") + "'>Travelpro Platinum Elite vs Away comparison</a>.</p></div>"
         + faq_html(faqs)
         + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Carry-on pages with a checked price</a>"
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
