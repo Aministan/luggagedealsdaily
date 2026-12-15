@@ -487,6 +487,239 @@ def spec_rows(product):
     )
 
 
+LEVEL8_CARRY_ON_IDS = (
+    "level8-voyageur-carry-on-20",
+    "level8-luminous-carry-on-20",
+    "level8-hegent-carry-on-20",
+)
+LEVEL8_DECISION_IDS = LEVEL8_CARRY_ON_IDS + (
+    "level8-voyageur-checked-28",
+    "level8-luminous-checked-24",
+)
+
+
+def _spec_numbers(text):
+    return [float(value) for value in re.findall(r"\d+(?:\.\d+)?", text or "")]
+
+
+def level8_metrics(product):
+    """Our arithmetic from the catalog's maker specs and fresh listed price."""
+    dimensions = _spec_numbers(product.get("overall"))
+    weights = _spec_numbers(product.get("weight"))
+    volumes = _spec_numbers(product.get("volume"))
+    if len(dimensions) != 3 or not weights or not volumes:
+        return None
+    price = resolved_price(product)
+    return {
+        "dimensions": sorted(dimensions, reverse=True),
+        "linear": round(sum(dimensions), 1),
+        "weight": weights[0],
+        "volume": volumes[0],
+        "price": price,
+        "price_per_litre": price / volumes[0] if price is not None else None,
+    }
+
+
+def _price_per_litre(metrics):
+    if metrics["price_per_litre"] is None:
+        return "not shown without a fresh price"
+    return f"${metrics['price_per_litre']:.2f} per stated litre"
+
+
+def _box_comparison(metrics):
+    phrases = []
+    for label, value, limit in zip(
+        ("height", "width", "depth"), metrics["dimensions"], (22, 14, 9)
+    ):
+        difference = round(value - limit, 1)
+        if difference > 0:
+            phrases.append(f"{difference:.1f} in over the {limit:g} in {label}")
+        elif difference < 0:
+            phrases.append(f"{abs(difference):.1f} in under the {limit:g} in {label}")
+        else:
+            phrases.append(f"exactly at the {limit:g} in {label}")
+    return ", ".join(phrases)
+
+
+def _strict_box_result(product, metrics):
+    if product["category"] != "carry-on":
+        return "Checked bag; no airline fit verdict"
+    misses = []
+    for label, value, limit in zip(
+        ("height", "width", "depth"), metrics["dimensions"], (22, 14, 9)
+    ):
+        difference = round(value - limit, 1)
+        if difference > 0:
+            misses.append(f"{difference:.1f} in over {label}")
+    if not misses:
+        return "Strictly fits 22 x 14 x 9 in on maker dimensions"
+    return "Misses 22 x 14 x 9 in: " + ", ".join(misses)
+
+
+def _level8_tradeoff(product, metrics):
+    alternatives = {
+        "level8-voyageur-carry-on-20": "level8-luminous-carry-on-20",
+        "level8-luminous-carry-on-20": "level8-voyageur-carry-on-20",
+        "level8-hegent-carry-on-20": "level8-luminous-carry-on-20",
+        "level8-voyageur-checked-28": "level8-luminous-checked-24",
+        "level8-luminous-checked-24": "level8-voyageur-checked-28",
+    }
+    alternative = BY_ID[alternatives[product["id"]]]
+    other = level8_metrics(alternative)
+    link = (
+        f"<a href='{site_href('luggage/' + alternative['id'])}'>"
+        f"{e(display_name(alternative))}</a>"
+    )
+    differences = [
+        f"{abs(metrics['volume'] - other['volume']):g} L "
+        + ("more" if metrics["volume"] > other["volume"] else "less")
+        + " stated volume",
+        f"{abs(metrics['weight'] - other['weight']):.1f} lb "
+        + ("heavier" if metrics["weight"] > other["weight"] else "lighter")
+        + " empty",
+        f"{abs(metrics['linear'] - other['linear']):.1f} "
+        + ("more" if metrics["linear"] > other["linear"] else "fewer")
+        + " linear inches",
+    ]
+    if metrics["price"] is not None and other["price"] is not None:
+        differences.append(
+            f"${abs(metrics['price'] - other['price']):.2f} "
+            + ("more" if metrics["price"] > other["price"] else "less")
+            + " at the listed prices"
+        )
+    notes = ""
+    if product["id"] in LEVEL8_CARRY_ON_IDS:
+        carry_metrics = [level8_metrics(BY_ID[pid]) for pid in LEVEL8_CARRY_ON_IDS]
+        if product["id"] == "level8-luminous-carry-on-20" and metrics["weight"] == min(
+            row["weight"] for row in carry_metrics
+        ) and metrics["price"] == min(row["price"] for row in carry_metrics):
+            notes = (
+                " It is the lightest and cheapest of the three LEVEL8 "
+                "carry-ons compared here."
+            )
+        elif product["id"] == "level8-hegent-carry-on-20" and metrics["weight"] == max(
+            row["weight"] for row in carry_metrics
+        ) and metrics["volume"] == min(row["volume"] for row in carry_metrics):
+            notes = (
+                " It is the heaviest and has the smallest stated volume of "
+                "the three LEVEL8 carry-ons compared here, so skip it on "
+                "specs if empty weight or capacity is your priority."
+            )
+    return (
+        f"<p>Compared with the {link}, this bag has "
+        + ", ".join(differences)
+        + f".{notes}</p>"
+    )
+
+
+def level8_decision_block(product):
+    if product["id"] not in LEVEL8_DECISION_IDS:
+        return ""
+    metrics = level8_metrics(product)
+    if metrics is None:
+        return ""
+    qualifier = (
+        f", including {product['overall_includes']}"
+        if product.get("overall_includes") else ""
+    )
+    intro = (
+        "<div class='box'><h2 style='margin-top:0'>What the maker specs mean</h2>"
+        f"<p>LEVEL8 lists {e(product['overall'])}{e(qualifier)}, "
+        f"{e(product['weight'])} empty, and {e(product['volume'])}. Our math "
+        f"from those maker dimensions, not measurements by us, is "
+        f"<b>{metrics['linear']:.1f} linear inches</b> and "
+        f"<b>{_price_per_litre(metrics)}</b>.</p>"
+    )
+    if product["category"] == "carry-on":
+        larger_fits = all(
+            value <= limit
+            for value, limit in zip(metrics["dimensions"], (24, 16, 10))
+        )
+        delta_difference = round(metrics["linear"] - 45, 1)
+        analysis = (
+            "<p>Delta, American, United, JetBlue, and Alaska published a "
+            "22 x 14 x 9 in carry-on box on the official pages we rechecked "
+            f"on December 15, 2026. This bag is {_box_comparison(metrics)}, "
+            f"so it does not strictly fit that box. It is also "
+            f"{delta_difference:.1f} linear inches over Delta's 45 linear "
+            "inch cap.</p>"
+            + (
+                "<p>It fits Southwest and Frontier's stated 24 x 16 x 10 in "
+                "box on maker dimensions; Frontier's 35 lb packed-weight "
+                "limit still applies. "
+                if larger_fits
+                else "<p>It also misses Southwest and Frontier's stated "
+                "24 x 16 x 10 in box on maker dimensions. "
+            )
+            + "Dimension order, a physical sizer, aircraft, fare, and real "
+            "enforcement can change the outcome, so this is planning math, "
+            "not a promise at the gate.</p>"
+            f"<p>See the <a href='{site_href('guides/carry-on-size-rules')}'>"
+            "carry-on size rules by airline</a>"
+            + (
+                f" and our <a href='{site_href('vs/level8-voyageur-vs-away')}'>"
+                "LEVEL8 Voyageur vs Away comparison</a>"
+                if product["id"] == "level8-voyageur-carry-on-20"
+                else ""
+            )
+            + ".</p>"
+        )
+    else:
+        analysis = (
+            "<p>This is a checked bag. We print its linear inches and empty "
+            "weight, but no airline fit verdict here because checked-bag "
+            "limits and fees vary by airline, fare, and route and were not "
+            "sourced for this page. Check your airline before you buy or "
+            "pack it.</p>"
+        )
+    spec_checked = product.get("checked")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(spec_checked or "")):
+        # Midday UTC keeps a date-only catalog stamp on that date in Eastern.
+        spec_checked += "T12:00:00Z"
+    dates = (
+        f"<p class='meta'>Maker specs checked "
+        f"{checked_label({'checked': spec_checked})}; price checked "
+        f"{checked_label(product)}. We have not hands-on tested this suitcase.</p>"
+    )
+    return intro + analysis + _level8_tradeoff(product, metrics) + dates + "</div>"
+
+
+def level8_brand_table():
+    rows = ""
+    for product_id in LEVEL8_DECISION_IDS:
+        product = BY_ID[product_id]
+        metrics = level8_metrics(product)
+        if metrics is None:
+            continue
+        shown = money(product) or "Check today's price"
+        rows += (
+            f"<tr><td data-label='Suitcase'><a href='{site_href('luggage/' + product_id)}'>"
+            f"{e(display_name(product))}</a></td>"
+            f"<td data-label='Listed price'><b>{e(shown)}</b>"
+            f"<div class='meta'>{checked_label(product)}</div></td>"
+            f"<td data-label='Maker size'>{e(product['overall'])}</td>"
+            f"<td data-label='Linear inches'>{metrics['linear']:.1f}</td>"
+            f"<td data-label='Weight'>{e(product['weight'])}</td>"
+            f"<td data-label='Volume'>{e(product['volume'])}</td>"
+            f"<td data-label='Price per litre'>{_price_per_litre(metrics)}</td>"
+            f"<td data-label='Strict-box result'>{_strict_box_result(product, metrics)}</td></tr>"
+        )
+    return (
+        "<div class='box'><h2 style='margin-top:0'>Five LEVEL8 suitcases compared</h2>"
+        "<p>Our linear-inch and price-per-stated-litre math from LEVEL8's maker "
+        "dimensions, not measurements or hands-on testing by us. Carry-on "
+        "results use the 22 x 14 x 9 in box Delta, American, United, JetBlue, "
+        "and Alaska published on official pages rechecked December 15, 2026. "
+        "A sizer and real enforcement can differ. Checked bags get no airline "
+        "fit verdict here. The Road Runner and packing cubes stay out of this "
+        "paid-suitcase table and their buttons below are plain links.</p>"
+        "<table class='stack'><thead><tr><th>Suitcase</th><th>Listed price</th>"
+        "<th>Maker size</th><th>Linear inches</th><th>Weight</th><th>Volume</th>"
+        "<th>Price per litre</th><th>Strict-box result</th></tr></thead>"
+        f"<tbody>{rows}</tbody></table></div>"
+    )
+
+
 def product_description(product):
     name = display_name(product)
     bits = [f"{name} product page on {merchant_name(product)}."]
@@ -816,6 +1049,7 @@ def render_product(product):
         + lead(product)
         + photo(product)
         + spec_rows(product)
+        + level8_decision_block(product)
         + faq_html(faqs)
         + related_sections(product)
     )
@@ -1407,7 +1641,12 @@ def hubs():
         "Away alternatives",
         "Away The Carry-On lined up with priced Travelpro and LEVEL8 carry-ons, plus Monos, Béis, Calpak, and Briggs & Riley.",
         "Away, Travelpro, LEVEL8, Monos, Béis, Calpak, and Briggs & Riley carry-ons, with the price each brand's page showed. Samsonite Freeform and Tumi are not listed because we do not have a verified product page or price for them.",
-        [BY_ID[i] for i in alt_ids],
+        sort_price([BY_ID[i] for i in alt_ids]),
+        extra=(
+            "<p class='meta'>A dash in Listed size means size not verified "
+            "in the maker's official page text we rechecked on December 15, "
+            "2026, so we do not guess one.</p>"
+        ),
     )
 
     use_sid("best", "index")
@@ -1507,7 +1746,8 @@ def brand_pages():
                 "buttons are plain links and do not pay us.</p>"
                 if key == "level8" else ""
             )
-            body = f"<h1>{e(merchant['name'])}</h1><p>{e(note)}</p>{disclosure}<div class='grid'>" + "".join(card(p) for p in rows) + "</div>"
+            comparison = level8_brand_table() if key == "level8" else ""
+            body = f"<h1>{e(merchant['name'])}</h1><p>{e(note)}</p>{disclosure}{comparison}<div class='grid'>" + "".join(card(p) for p in rows) + "</div>"
             if merchant["name"].lower().endswith("luggage"):
                 desc = f"{merchant['name']} on {NAME}. Prices checked {checked_label({'checked': CHECKED})}, copied from the maker's product page."
             else:
