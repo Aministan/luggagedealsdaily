@@ -670,7 +670,7 @@ def level8_decision_block(product):
         # publish a 62-linear-inch standard/oversize threshold. The usual
         # standard weight before overweight charges is 50 lb, except
         # Frontier at 40 lb; premium, status, and route exceptions exist.
-        # Spirit's own numeric page still could not be verified.
+        # Spirit ceased operations May 2, 2026, so it is not listed.
         under = round(62 - metrics["linear"], 1)
         size_result = (
             f"{under:.1f} linear inches under"
@@ -697,9 +697,8 @@ def level8_decision_block(product):
             "JetBlue, Alaska, and Southwest, and "
             f"{40 - metrics['weight']:.1f} lb before Frontier's 40 lb "
             "checked limit. Premium cabins, status, fares, routes, and "
-            "embargoes can change allowances and fees. We could not verify "
-            "a numeric checked limit on Spirit's own page, so we do not "
-            "print one. Check your airline before you buy or pack it.</p>"
+            "embargoes can change allowances and fees. Check your airline "
+            "before you buy or pack it.</p>"
         )
     spec_checked = product.get("checked")
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(spec_checked or "")):
@@ -1409,8 +1408,8 @@ def airline_page():
     use_sid("guide", "carry-on-size-rules")
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (site_href("best"), "Best of"), (None, "Carry-on size rules")])
     # Official airline pages checked December 14, 2026. Ordinary editorial
-    # citations, not affiliate links. Spirit has no number because its own
-    # numeric page was not retrieved that day.
+    # citations, not affiliate links. Spirit ceased operations May 2, 2026,
+    # so its row was removed December 15, 2026.
     airlines = [
         ("Delta", "22 x 14 x 9 in; 45 linear in", "Wheels and handles included. No weight or numeric personal-item limit stated; personal item must fit under the seat. Small Delta Connection planes, partners, and full bins can be stricter.", "https://www.delta.com/us/en/baggage/carry-on-baggage"),
         ("American", "22 x 14 x 9 in", "Wheels and handles included; must fit the airport sizer. Personal item 18 x 14 x 8 in. Some airports, planes, and regional flights can be stricter.", "https://www.aa.com/web/i18n/travel-info/baggage/carry-on-baggage.html"),
@@ -1419,7 +1418,6 @@ def airline_page():
         ("Alaska", "22 x 14 x 9 in", "Wheels and handles included. No numeric personal-item limit on the page read; anything additional or larger must be checked.", "https://www.alaskaair.com/content/travel-info/fly-alaska/travel-tips"),
         ("Southwest", "24 x 16 x 10 in", "External dimensions. No numeric personal-item limit shown; bags must stow under the seat or overhead.", "https://www.southwest.com/html/customer-service/travel-fees.html"),
         ("Frontier", "24 x 16 x 10 in; 35 lb max", "Personal item 14 x 18 x 8 in including handles, wheels, and straps. A carry-on is usually purchased or in a bundle.", "https://faq.flyfrontier.com/help/bags-seats-general-info-what-are-the-sizes-and-weight-limits-for-bags"),
-        ("Spirit", "Not verified yet", "We could not read a numeric limit on Spirit's own page on December 14, 2026, so we do not print one. Check Spirit before you fly.", None),
     ]
     rows = ""
     for name, limit, caveat, url in airlines:
@@ -1428,9 +1426,6 @@ def airline_page():
     faqs = [(
         "Which airlines publish a 22 x 14 x 9 inch carry-on box?",
         "Delta, American, United, JetBlue, and Alaska did on the official pages we checked on December 14, 2026. Delta also caps the total at 45 linear inches.",
-    ), (
-        "Why is Spirit not given a number?",
-        "We could not read a numeric limit on Spirit's own page that day, so this guide does not guess one from another site.",
     ), (
         "Does fitting the published box guarantee my bag flies in the cabin?",
         "No. Regional planes, basic fares, partner flights, sizers, and full bins can change the outcome. Treat this as planning math, not a promise at the gate.",
@@ -1456,8 +1451,8 @@ def airline_page():
         + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Carry-on pages with a checked price</a>"
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
     )
-    desc = "Official carry-on limits checked December 14, 2026: five airlines at 22 x 14 x 9 inches, Southwest and Frontier larger, Spirit unverified."
-    page("guides/carry-on-size-rules", "Carry-on size rules by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-14")
+    desc = "Official carry-on limits checked December 14, 2026: five airlines at 22 x 14 x 9 inches, Southwest and Frontier larger."
+    page("guides/carry-on-size-rules", "Carry-on size rules by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-15")
 
 def static_pages():
     use_sid("about", "")
