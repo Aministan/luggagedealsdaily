@@ -35,6 +35,14 @@ PRODUCTS = CATALOG["products"]
 BY_ID = {p["id"]: p for p in PRODUCTS}
 OUTBOUND = CATALOG["outbound"]
 
+# Page-scoped LEVEL8 affiliate link: only the two LEVEL8 buttons on this
+# comparison. Never set a merchant-level awin_click_url for this, or the
+# tracking would leak to every LEVEL8 page.
+# Exact Awin-generated deep link (LEVEL8 Cases 94771, publisher 3177539).
+LEVEL8_VS_AWAY_SLUG = "level8-voyageur-vs-away"
+LEVEL8_VS_AWAY_PRODUCT_ID = "level8-voyageur-carry-on-20"
+LEVEL8_VS_AWAY_AWIN_URL = "https://www.awin1.com/cread.php?awinmid=94771&awinaffid=3177539&ued=https%3A%2F%2Fwww.level8cases.com%2Fproducts%2Fvoyageur-carry-on-20"
+
 BASE = os.environ.get("SITE_URL", "https://luggagedealsdaily.com").strip()
 _parts = urllib.parse.urlsplit(BASE)
 BASE = urllib.parse.urlunsplit((_parts.scheme, _parts.netloc.lower(), _parts.path.rstrip("/"), "", "")).rstrip("/")
@@ -204,6 +212,12 @@ def outbound(product, placement):
         return None, sid(placement, "" if CTX["type"] == "deal" else product["id"])
     merchant = MERCHANTS[product["merchant"]]
     placement_sid = sid(placement, "" if CTX["type"] == "deal" else product["id"])
+    if (
+        CTX["type"] == "vs"
+        and CTX["slug"] == LEVEL8_VS_AWAY_SLUG
+        and product["id"] == LEVEL8_VS_AWAY_PRODUCT_ID
+    ):
+        return LEVEL8_VS_AWAY_AWIN_URL, placement_sid
     affiliate = product.get("role") == "affiliate"
     href = links.outbound_href(
         url,
@@ -219,7 +233,7 @@ def ext_a(product, placement, label, cls="btn"):
     href, placement_sid = outbound(product, placement)
     if not href:
         return ""
-    rel = links.rel_for(href)
+    rel = "nofollow sponsored noopener" if href == LEVEL8_VS_AWAY_AWIN_URL else links.rel_for(href)
     klass = f' class="{cls}"' if cls else ""
     return (
         f'<a{klass} rel="{rel}" target="_blank" data-sid="{e(placement_sid)}" '
@@ -897,7 +911,14 @@ def vs_page(slug, title, left_id, right_id, intro):
         links.is_tracking_url(outbound(product, "table")[0] or "")
         for product in (a, b)
     )
-    if tracked:
+    if slug == LEVEL8_VS_AWAY_SLUG:
+        disclosure = (
+            "<p class='meta'>Disclosure: if you buy through the LEVEL8 links on "
+            "this page, we earn a commission from LEVEL8. The Away links are "
+            "plain links and do not pay us. This is a spec comparison; we have "
+            "not hands-on tested these bags.</p>"
+        )
+    elif tracked:
         disclosure = (
             "<p class='meta'>Disclosure: some product buttons on this page are "
             "affiliate links, and we may earn a commission if you buy through "
@@ -914,10 +935,10 @@ def vs_page(slug, title, left_id, right_id, intro):
         verdict = (
             "<div class='box'><h2>Which one fits your trip?</h2>"
             f"<p>{e(price_compare_sentence(a, b))}</p>"
-            "<p>Choose the LEVEL8 Voyageur if the lower listed price, 3.2 L more "
-            "stated capacity (43 L vs 39.8 L), and wide handle matter most, and "
+            "<p>Choose the LEVEL8 Voyageur if the lower listed price, 2 L more "
+            "stated capacity (43 L vs 41 L), and wide handle matter most, and "
             "your airline does not strictly enforce width and depth. Choose "
-            "Away The Carry-On if the lighter weight (7.1 lb vs 8.1 lb), "
+            "Away The Carry-On if the lighter weight (7.5 lb vs 8.1 lb), "
             "100-day returns on unused items, and dimensions closer to common limits matter more.</p>"
             "<p><strong>Airline fit warning:</strong> on maker dimensions, "
             "neither strictly fits Delta's listed 22 x 14 x 9 in box or 45 "
@@ -933,10 +954,10 @@ def vs_page(slug, title, left_id, right_id, intro):
         verdict = (
             "<div class='box'><h2>Which one fits your trip?</h2>"
             f"<p>{e(price_compare_sentence(a, b))}</p>"
-            "<p>Choose the Travelpro Platinum Elite if 6.2 L more stated "
-            "capacity (46 L vs 39.8 L), a softside case, and expansion of up "
+            "<p>Choose the Travelpro Platinum Elite if 5 L more stated "
+            "capacity (46 L vs 41 L), a softside case, and expansion of up "
             "to 2 inches matter most. Choose Away The Carry-On if the lighter "
-            "weight (7.1 lb vs 7.8 lb), hard shell, 100-day returns on unused "
+            "weight (7.5 lb vs 7.8 lb), hard shell, 100-day returns on unused "
             "items, and dimensions closer to common limits matter more.</p>"
             "<p><strong>Airline fit warning:</strong> on maker dimensions, "
             "neither strictly fits Delta's listed 22 x 14 x 9 in box or 45 "
@@ -1547,6 +1568,10 @@ def write_meta():
 def approved_awin_href(href):
     """An Awin button this catalog is allowed to print. The URL is not requested."""
     href = html.unescape(href)
+    if href == LEVEL8_VS_AWAY_AWIN_URL:
+        # Exact page-scoped constant only; audit() also requires it exactly
+        # twice, only on the LEVEL8 vs Away comparison.
+        return True
     if not links.is_awin_deeplink(href):
         return False
     parsed = urllib.parse.urlparse(href)
@@ -1579,6 +1604,7 @@ def without_approved_awin(text):
 def audit():
     banned = ("anrdoezrs.net", "jdoqocy.com", "tkqlhce.com", "dpbolvw.net", "kqzyfj.com", "emjcd.com", "awin1.com", "linksynergy.com", "amazon.", "ebay.com", "walmart.com", "nordstromrack.com", "sephora.com")
     deal_pages = 0
+    level8_paid_pages = {}
     for dirpath, _, files in os.walk(OUT):
         for fn in files:
             if not fn.endswith(".html"):
@@ -1593,6 +1619,9 @@ def audit():
             if fn == "index.html" and "luggage" in dirpath:
                 pass
             rel = os.path.relpath(os.path.join(dirpath, fn), OUT)
+            level8_count = html.unescape(text).count(LEVEL8_VS_AWAY_AWIN_URL)
+            if level8_count:
+                level8_paid_pages[rel] = level8_count
             if rel.startswith("luggage" + os.sep) and fn == "index.html":
                 deal_pages += 1
                 lead_at = text.find("lead-offer")
@@ -1613,6 +1642,9 @@ def audit():
                         continue
                     if links.is_tracking_url(href) or links.is_banned_url(href):
                         raise SystemExit(f"{rel}: bad outbound {href}")
+    expected_level8 = {os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html"): 2}
+    if level8_paid_pages != expected_level8:
+        raise SystemExit(f"LEVEL8 paid link pages {level8_paid_pages} != {expected_level8}")
     if deal_pages < 30:
         raise SystemExit(f"only {deal_pages} deal pages")
     sitemap = open(os.path.join(OUT, "sitemap.xml"), encoding="utf-8").read()
