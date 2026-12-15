@@ -37,7 +37,7 @@ OUTBOUND = CATALOG["outbound"]
 
 # Page-scoped LEVEL8 affiliate links for five approved suitcases: the
 # comparison, product and related cards, LEVEL8 brand page, homepage,
-# categories, best pages, gifts, and the archive. Never set a merchant-level
+# categories, price-sorted lists, and gifts (not the archive). Never set a merchant-level
 # awin_click_url, or tracking would also hit Road Runner and packing cubes.
 # Exact Awin-generated deep links (LEVEL8 Cases 94771, publisher 3177539).
 LEVEL8_VS_AWAY_SLUG = "level8-voyageur-vs-away"
@@ -221,7 +221,7 @@ def outbound(product, placement):
     merchant = MERCHANTS[product["merchant"]]
     placement_sid = sid(placement, "" if CTX["type"] == "deal" else product["id"])
     if product["id"] in LEVEL8_AWIN_URLS and (
-        CTX["type"] in ("home", "cat", "best", "gifts", "bf", "deal")
+        CTX["type"] in ("home", "cat", "best", "gifts", "deal")
         or (CTX["type"] == "vs" and CTX["slug"] == LEVEL8_VS_AWAY_SLUG
             and product["id"] == LEVEL8_VS_AWAY_PRODUCT_ID)
         or (CTX["type"] == "brand" and CTX["slug"] == "level8")
@@ -665,12 +665,41 @@ def level8_decision_block(product):
             + ".</p>"
         )
     else:
+        # Official airline pages rechecked December 15, 2026: Delta,
+        # American, United, JetBlue, Alaska, Southwest, and Frontier all
+        # publish a 62-linear-inch standard/oversize threshold. The usual
+        # standard weight before overweight charges is 50 lb, except
+        # Frontier at 40 lb; premium, status, and route exceptions exist.
+        # Spirit's own numeric page still could not be verified.
+        under = round(62 - metrics["linear"], 1)
+        size_result = (
+            f"{under:.1f} linear inches under"
+            if under > 0 else f"{abs(under):.1f} linear inches over"
+        )
+        qualifier_note = (
+            ""
+            if product.get("overall_includes")
+            else " LEVEL8 did not state whether its dimensions include "
+            "the handle and wheels, so measure the packed bag before relying "
+            "on that margin."
+        )
         analysis = (
-            "<p>This is a checked bag. We print its linear inches and empty "
-            "weight, but no airline fit verdict here because checked-bag "
-            "limits and fees vary by airline, fare, and route and were not "
-            "sourced for this page. Check your airline before you buy or "
-            "pack it.</p>"
+            "<p>Delta, American, United, JetBlue, Alaska, Southwest, and "
+            "Frontier published a 62 linear inch standard checked-bag size "
+            "or oversize threshold on the official pages we rechecked on "
+            f"December 15, 2026. On maker dimensions this bag is {size_result} "
+            "62 linear inches."
+            + qualifier_note
+            + "</p>"
+            f"<p>Its {metrics['weight']:.1f} lb empty weight leaves "
+            f"{50 - metrics['weight']:.1f} lb of contents before the usual "
+            "50 lb standard limit on Delta, American, United Economy, "
+            "JetBlue, Alaska, and Southwest, and "
+            f"{40 - metrics['weight']:.1f} lb before Frontier's 40 lb "
+            "checked limit. Premium cabins, status, fares, routes, and "
+            "embargoes can change allowances and fees. We could not verify "
+            "a numeric checked limit on Spirit's own page, so we do not "
+            "print one. Check your airline before you buy or pack it.</p>"
         )
     spec_checked = product.get("checked")
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(spec_checked or "")):
@@ -1279,7 +1308,71 @@ def price_compare_sentence(a, b):
     )
 
 
-def gift_page(slug, title, desc, intro, ids):
+def _gift_budget_band(product):
+    price = resolved_price(product)
+    if price is None:
+        return "No fresh price"
+    if resolved_currency(product) != "USD":
+        return "Euro-priced; not converted"
+    if price < 100:
+        return "Under $100"
+    if price < 200:
+        return "$100-$199"
+    if price < 300:
+        return "$200-$299"
+    return "$300 and up"
+
+
+def _gift_suitability(product):
+    return {
+        "carry-on": "A wheeled cabin case; compare the maker size with the recipient's airline before buying",
+        "underseat": "A smaller second bag; personal-item limits differ by airline",
+        "backpack": "Hands-free travel or daily carry, if the listed size works",
+        "packing-cube": "A lower-budget add-on for someone who already owns a suitcase",
+        "weekender": "Short trips without a wheeled case",
+        "duffel": "A larger soft bag when wheels are not wanted",
+    }.get(product["category"], "Check the listed size and use before buying")
+
+
+def gift_criteria_block(picks, criteria):
+    rows = ""
+    for product in picks:
+        specs = []
+        if product.get("overall"):
+            size = product["overall"]
+            if product.get("overall_includes"):
+                size += f" ({product['overall_includes']})"
+            specs.append(size)
+        if product.get("weight"):
+            specs.append(product["weight"])
+        if product.get("volume"):
+            specs.append(product["volume"])
+        spec_text = " · ".join(specs) or "Size, weight, and volume not listed in our catalog"
+        shown = money(product) or "Check today's price"
+        rows += (
+            f"<tr><td data-label='Pick'><a href='{site_href('luggage/' + product['id'])}'>"
+            f"{e(display_name(product))}</a></td>"
+            f"<td data-label='Listed price'><b>{e(shown)}</b>"
+            f"<div class='meta'>{checked_label(product)}</div></td>"
+            f"<td data-label='Budget band'>{e(_gift_budget_band(product))}</td>"
+            f"<td data-label='Maker specs'>{e(spec_text)}</td>"
+            f"<td data-label='Who it may suit'>{e(_gift_suitability(product))}</td></tr>"
+        )
+    return (
+        "<div class='box'><h2 style='margin-top:0'>How to choose, "
+        "December 15, 2026</h2>"
+        f"<p>{e(criteria)}</p>"
+        "<p>We have not hands-on tested these products and this is not a "
+        "best-gift ranking. Prices and maker specs are the catalog figures "
+        "copied from each maker's page on the dates shown; shipping, "
+        "delivery dates, and returns were not checked here.</p>"
+        "<table class='stack'><thead><tr><th>Pick</th><th>Listed price</th>"
+        "<th>Budget band</th><th>Maker specs</th><th>Who it may suit</th>"
+        f"</tr></thead><tbody>{rows}</tbody></table></div>"
+    )
+
+
+def gift_page(slug, title, desc, intro, ids, criteria):
     use_sid("gifts", slug)
     picks = [BY_ID[i] for i in ids]
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (site_href("gifts"), "Gifts"), (None, title)])
@@ -1293,6 +1386,7 @@ def gift_page(slug, title, desc, intro, ids):
     body = (
         f"<h1>{e(title)}</h1><p>{e(intro)}</p>"
         + level8_disclosure(picks)
+        + gift_criteria_block(picks, criteria)
         + lead(picks[0])
         + "<div class='grid'>" + "".join(card(p) for p in picks) + "</div>"
         + faq_html(faqs)
@@ -1435,9 +1529,9 @@ def home():
         + "".join(f"<a href='{site_href(path)}'>{e(label)}</a>" for path, label in (
             ("gifts/holiday-travel-gifts", "Holiday travel gifts"),
             ("gifts", "Luggage gifts"),
-            ("best/best-carry-on-luggage", "Best carry-on luggage"),
-            ("best/best-checked-luggage", "Best checked luggage"),
-            ("best/best-luggage-under-200", "Luggage under $200"),
+            ("best/best-carry-on-luggage", "Carry-on luggage sorted by price"),
+            ("best/best-checked-luggage", "Checked luggage sorted by price"),
+            ("best/best-luggage-under-200", "Luggage under $200 sorted by price"),
             ("best/best-underseat-bags", "Underseat bags"),
             ("best/away-alternatives", "Away alternatives"),
             ("vs/travelpro-platinum-elite-vs-away", "Travelpro vs Away"),
@@ -1485,10 +1579,8 @@ def deals_with_savings():
 
 
 def black_friday_page():
-    """Keep the old seasonal URL. Title and H1 stay evergreen; the archive label is body copy."""
+    """Keep the old seasonal URL as an archive notice, without a duplicated catalog."""
     use_sid("bf", "black-friday-luggage-deals")
-    rows = [p for p in PRODUCTS if listed(p)]
-    rows = sort_price(rows)
     crumb_html, crumb_ld = crumbs([
         (site_href(""), "Deals"),
         (site_href("gifts/holiday-travel-gifts"), "Holiday travel gifts"),
@@ -1498,25 +1590,37 @@ def black_friday_page():
     faqs = [
         (
             "Where are the current prices?",
-            f"Prices checked {checked}. This address is an archive of the November roundup. Current December lists are on the holiday travel gifts page.",
+            f"Prices checked {checked}. This address is an archive of the November roundup. Current lists are linked from this page.",
         ),
         (
             "Does a compare-at mean a holiday sale?",
             "Only when that maker's product page still shows a higher compare-at next to the current price. This site does not add a was price of its own.",
         ),
     ]
+    current = (
+        ("guides/carry-on-size-rules", "Carry-on size rules by airline"),
+        ("vs/level8-voyageur-vs-away", "LEVEL8 Voyageur vs Away"),
+        ("vs/travelpro-platinum-elite-vs-away", "Travelpro Platinum Elite vs Away"),
+        ("best/best-carry-on-luggage", "Carry-on luggage sorted by price"),
+        ("best/best-checked-luggage", "Checked luggage sorted by price"),
+        ("best/best-luggage-under-200", "Luggage under $200 sorted by price"),
+        ("gifts/holiday-travel-gifts", "Holiday travel gifts"),
+    )
     body = (
         "<h1>Holiday luggage deals, December 2026</h1>"
         "<p>Black Friday 2026 luggage deals (archive). This address stays up so older links still open. "
         "Black Friday 2026 was November 27, and Cyber Monday was November 30. It is not a current sale. "
-        f"Prices checked {e(checked)}. "
-        f"December lists are on <a href='{site_href('gifts/holiday-travel-gifts')}'>holiday travel gifts</a>.</p>"
-        + level8_disclosure(rows)
-        + "<div class='grid'>" + "".join(card(p, "archive") for p in rows) + "</div>"
+        "The duplicated product catalog that used to sit here has been removed.</p>"
+        "<div class='box'><h2 style='margin-top:0'>Current guide, comparisons, and lists</h2>"
+        "<div class='chips'>"
+        + "".join(
+            f"<a href='{site_href(path)}'>{e(label)}</a>" for path, label in current
+        )
+        + "</div></div>"
         + faq_html(faqs)
     )
     title = "Holiday luggage deals, December 2026"
-    desc = "Archive of the November 2026 luggage roundup. December prices are on the holiday travel gifts page, copied from each maker."
+    desc = "Archive of the November 2026 luggage roundup, with links to the current airline guide, comparisons, and price-sorted lists."
     page(
         "black-friday-luggage-deals",
         title,
@@ -1524,10 +1628,10 @@ def black_friday_page():
         body,
         [crumb_ld, faq_ld(faqs)],
         crumbs_html=crumb_html,
-        lastmod=hub_lastmod(rows),
+        lastmod="2026-12-15",
         canonical=abs_url("gifts/holiday-travel-gifts"),
     )
-    print(f"archive black-friday-luggage-deals items={len(rows)}")
+    print("archive black-friday-luggage-deals items=0")
 
 
 def hubs():
@@ -1553,11 +1657,11 @@ def hubs():
         "horizn-h5-pro",
         "horizn-m5-pro",
     ]
-    remember("best-carry-on-luggage", "Best carry-on luggage")
+    remember("best-carry-on-luggage", "Carry-on luggage sorted by price")
     best_page(
         "best-carry-on-luggage",
-        "Best carry-on luggage",
-        "Carry-on luggage with a price copied from Travelpro, LEVEL8, or Horizn Studios. Dollar prices are sorted before Horizn's euro prices. Not a lab ranking.",
+        "Carry-on luggage sorted by price",
+        "Carry-on luggage sorted by listed price, dollars before Horizn euros. Prices copied from Travelpro, LEVEL8, or Horizn Studios; not a lab ranking.",
         "These are carry-on models whose price we could read on the maker's page. The order is the listed price, low to high inside each currency. It is not a score from a test.",
         sort_price([BY_ID[i] for i in carry_ids]),
     )
@@ -1575,11 +1679,11 @@ def hubs():
         "horizn-h6-essential",
         "horizn-h7-pro",
     ]
-    remember("best-checked-luggage", "Best checked luggage")
+    remember("best-checked-luggage", "Checked luggage sorted by price")
     best_page(
         "best-checked-luggage",
-        "Best checked luggage",
-        "Checked luggage with a price copied from Travelpro, LEVEL8, or Horizn Studios. Sorted by the listed price inside each currency, not by a test score.",
+        "Checked luggage sorted by price",
+        "Checked luggage sorted by listed price inside each currency, dollars first. Prices copied from Travelpro, LEVEL8, or Horizn Studios; not a test score.",
         "Checked suitcases we could price from the maker's page. Dollar listings come first. Horizn Studios prices stay in euros.",
         sort_price([BY_ID[i] for i in checked_ids]),
     )
@@ -1588,11 +1692,11 @@ def hubs():
         if p["role"] == "affiliate" and p["category"] in ("carry-on", "checked", "underseat")
         and resolved_currency(p) == "USD" and resolved_price(p) is not None and resolved_price(p) < 200
     ]
-    remember("best-luggage-under-200", "Best luggage under $200")
+    remember("best-luggage-under-200", "Luggage under $200 sorted by price")
     best_page(
         "best-luggage-under-200",
-        "Best luggage under $200",
-        "Suitcases and underseat bags whose dollar price on the maker's page was under $200. Packing cubes are on their own page. Euro prices are not converted.",
+        "Luggage under $200 sorted by price",
+        "Luggage under $200 sorted by listed dollar price. Suitcases and underseat bags only; euro prices are not converted and this is not a test ranking.",
         "Included when the price we read was in US dollars and under 200. Horizn Studios prices are in euros and are not converted into this list. Packing cubes are listed with accessories instead.",
         sort_price(under),
     )
@@ -1692,6 +1796,7 @@ def hubs():
             "stuart-crosby-backpack",
             "travelpro-essentials-packing-cubes-sml",
         ],
+        "For a graduate, start with what they will actually carry: a wheeled carry-on for flights, a backpack or underseat tote for daily and short trips, or packing cubes when the budget is small or they already own a case. Airline size rules matter more than the occasion, so check the maker dimensions against their airline.",
     )
     gift_page(
         "holiday-travel-gifts",
@@ -1706,6 +1811,7 @@ def hubs():
             "level8-packing-cubes-4",
             "horizn-h5-essential",
         ],
+        "For a holiday gift, set the budget first, then avoid duplicating a bag they already own. A carry-on only works if its maker dimensions suit their airline; a weekender or duffel suits short trips without wheels; packing cubes are the lower-budget add-on. Euro prices stay in euros and are not converted.",
     )
     use_sid("gifts", "index")
     gift_html, gift_ld = crumbs([(site_href(""), "Deals"), (None, "Gifts")])
@@ -1929,7 +2035,6 @@ def audit():
         os.path.join("best", "away-alternatives", "index.html"),
         os.path.join("gifts", "graduation-travel-gifts", "index.html"),
         os.path.join("gifts", "holiday-travel-gifts", "index.html"),
-        os.path.join("black-friday-luggage-deals", "index.html"),
         os.path.join("brands", "level8", "index.html"),
         os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html"),
     }
@@ -1974,23 +2079,18 @@ def audit():
     gift_canon = abs_url("gifts/holiday-travel-gifts")
     if f'rel="canonical" href="{e(gift_canon)}"' not in bf:
         raise SystemExit("archive canonical is not the holiday travel gifts hub")
-    archive_rows = [p for p in PRODUCTS if listed(p)]
-    cards = re.findall(r"<article class='card'>(.*?)</article>", bf)
-    if len(cards) != len(archive_rows):
-        raise SystemExit(f"archive cards {len(cards)} != listed products {len(archive_rows)}")
-    pictured = 0
-    for chunk in cards:
-        imgs = re.findall(r"<img\b[^>]*>", chunk)
-        if not imgs:
-            if chunk.startswith("<img"):
-                raise SystemExit("archive card photo is not the first element")
-            continue
-        pictured += 1
-        if not chunk.startswith("<img "):
-            raise SystemExit("archive card does not start with the photo")
-        tag = imgs[0]
-        if "loading='lazy'" not in tag or " width='" not in tag or " height='" not in tag or " alt='" not in tag:
-            raise SystemExit(f"archive card image is missing alt, size, or lazy: {tag}")
+    if "<article class='card'>" in bf or "awin1.com" in bf:
+        raise SystemExit("archive still contains a duplicated catalog or paid link")
+    for path in (
+        "guides/carry-on-size-rules",
+        "vs/level8-voyageur-vs-away",
+        "vs/travelpro-platinum-elite-vs-away",
+        "best/best-carry-on-luggage",
+        "best/best-checked-luggage",
+        "best/best-luggage-under-200",
+    ):
+        if site_href(path) not in bf:
+            raise SystemExit(f"archive is missing current link {path}")
     for html_path in (
         os.path.join(dirpath, fn)
         for dirpath, _, files in os.walk(OUT)
@@ -2001,18 +2101,6 @@ def audit():
         for chunk in re.findall(r"<article class='card'>(.*?)</article>", page_html):
             if "<img" in chunk and not chunk.startswith("<img "):
                 raise SystemExit(f"card photo is not first in {os.path.relpath(html_path, OUT)}")
-    expected = sum(1 for product in archive_rows if hosted_image(product))
-    if pictured != expected:
-        raise SystemExit(f"black friday photos {pictured} != hosted images {expected}")
-    for src in re.findall(r"<img\b[^>]*\bsrc='([^']+)'", bf):
-        if links.is_tracking_url(src):
-            raise SystemExit(f"black friday image is a tracking URL: {src}")
-        rel = src
-        if PREFIX and rel.startswith(PREFIX + "/"):
-            rel = rel[len(PREFIX):]
-        rel = rel.lstrip("/")
-        if not rel.startswith("media/products/") or not os.path.isfile(os.path.join(OUT, rel)):
-            raise SystemExit(f"black friday image is not a hosted file: {src}")
     home_html = open(os.path.join(OUT, "index.html"), encoding="utf-8").read()
     if "id='holiday-gifts'" not in home_html or site_href("gifts/holiday-travel-gifts") not in home_html:
         raise SystemExit("home page is missing the holiday gift hub")
