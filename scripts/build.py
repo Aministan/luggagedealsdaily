@@ -35,9 +35,10 @@ PRODUCTS = CATALOG["products"]
 BY_ID = {p["id"]: p for p in PRODUCTS}
 OUTBOUND = CATALOG["outbound"]
 
-# Page-scoped LEVEL8 affiliate links: the comparison, each approved
-# suitcase's own product page, and the LEVEL8 brand page only. Never set a
-# merchant-level awin_click_url, or tracking would leak to every template.
+# Page-scoped LEVEL8 affiliate links for five approved suitcases: the
+# comparison, product and related cards, LEVEL8 brand page, homepage,
+# categories, best pages, gifts, and the archive. Never set a merchant-level
+# awin_click_url, or tracking would also hit Road Runner and packing cubes.
 # Exact Awin-generated deep links (LEVEL8 Cases 94771, publisher 3177539).
 LEVEL8_VS_AWAY_SLUG = "level8-voyageur-vs-away"
 LEVEL8_VS_AWAY_PRODUCT_ID = "level8-voyageur-carry-on-20"
@@ -220,9 +221,9 @@ def outbound(product, placement):
     merchant = MERCHANTS[product["merchant"]]
     placement_sid = sid(placement, "" if CTX["type"] == "deal" else product["id"])
     if product["id"] in LEVEL8_AWIN_URLS and (
-        (CTX["type"] == "vs" and CTX["slug"] == LEVEL8_VS_AWAY_SLUG
-         and product["id"] == LEVEL8_VS_AWAY_PRODUCT_ID)
-        or (CTX["type"] == "deal" and CTX["slug"] == product["id"])
+        CTX["type"] in ("home", "cat", "best", "gifts", "bf", "deal")
+        or (CTX["type"] == "vs" and CTX["slug"] == LEVEL8_VS_AWAY_SLUG
+            and product["id"] == LEVEL8_VS_AWAY_PRODUCT_ID)
         or (CTX["type"] == "brand" and CTX["slug"] == "level8")
     ):
         return LEVEL8_AWIN_URLS[product["id"]], placement_sid
@@ -246,6 +247,18 @@ def ext_a(product, placement, label, cls="btn"):
     return (
         f'<a{klass} rel="{rel}" target="_blank" data-sid="{e(placement_sid)}" '
         f'href="{e(href)}">{label}</a>'
+    )
+
+
+def level8_disclosure(products, extra=""):
+    """Paid-link disclosure only when an approved LEVEL8 suitcase is shown."""
+    if not any(product["id"] in LEVEL8_AWIN_URLS for product in products):
+        return ""
+    return (
+        "<p class='meta'>Disclosure: some LEVEL8 suitcase buttons on this "
+        "page are affiliate links, and we earn a commission from LEVEL8 if "
+        "you buy through one. Other product buttons on this page are plain "
+        f"links and do not pay us.{extra}</p>"
     )
 
 
@@ -666,14 +679,17 @@ def card(product, placement="grid"):
     )
 
 
-def related_sections(product):
+def related_products(product):
     family = [p for p in PRODUCTS if p["family"] == product["family"] and p["id"] != product["id"] and p.get("url")]
     category = [
         p for p in PRODUCTS
         if p["category"] == product["category"] and p["family"] != product["family"] and p.get("url") and resolved_price(p) is not None
     ]
-    category = category[:4]
-    family = family[:4]
+    return family[:4], category[:4]
+
+
+def related_sections(product):
+    family, category = related_products(product)
     html_bits = ""
     if family:
         html_bits += "<h2>Other sizes and models in this line</h2><div class='grid'>" + "".join(card(p, "also") for p in family) + "</div>"
@@ -787,12 +803,11 @@ def render_product(product):
         (None, name),
     ])
     faqs = product_faqs(product)
-    disclosure = (
-        "<p class='meta'>Disclosure: if you buy through the LEVEL8 button "
-        "for this suitcase, we earn a commission from LEVEL8. Other product "
-        "buttons on this page are plain links and do not pay us. We have not "
-        "hands-on tested this suitcase.</p>"
-        if product["id"] in LEVEL8_AWIN_URLS else ""
+    family, category = related_products(product)
+    disclosure = level8_disclosure(
+        [product, *family, *category],
+        " We have not hands-on tested this suitcase."
+        if product["id"] in LEVEL8_AWIN_URLS else "",
     )
     body = (
         f"<h1>{e(name)}</h1>"
@@ -824,6 +839,7 @@ def category_page(slug, title, desc, intro, products):
     )]
     body = (
         f"<h1>{e(title)}</h1><p class='sub'>{e(intro)}</p>"
+        + level8_disclosure(products)
         + "<div class='grid'>" + "".join(card(p) for p in products) + "</div>"
         + faq_html(faqs)
     )
@@ -868,7 +884,7 @@ def best_page(slug, title, desc, intro, products, extra=""):
         node.pop("@context", None)
         item_list["itemListElement"].append({"@type": "ListItem", "position": i, "item": node})
     body = (
-        f"<h1>{e(title)}</h1><p>{e(intro)}</p>{extra}"
+        f"<h1>{e(title)}</h1><p>{e(intro)}</p>" + level8_disclosure(products) + extra
         + "<table class='stack'><thead><tr><th class='thumb'>Photo</th><th>Model</th><th>Listed size</th><th>Listed price</th><th></th></tr></thead><tbody>"
         + "".join(rows) + "</tbody></table>"
         + "<h2>Pages</h2><div class='grid'>" + "".join(card(p) for p in products) + "</div>"
@@ -1042,6 +1058,7 @@ def gift_page(slug, title, desc, intro, ids):
     )]
     body = (
         f"<h1>{e(title)}</h1><p>{e(intro)}</p>"
+        + level8_disclosure(picks)
         + lead(picks[0])
         + "<div class='grid'>" + "".join(card(p) for p in picks) + "</div>"
         + faq_html(faqs)
@@ -1178,6 +1195,7 @@ def home():
         f"<div class='chips'><a href='{site_href('gifts/holiday-travel-gifts')}'>Holiday travel gifts</a>"
         f"<a href='{site_href('gifts')}'>Luggage gifts</a>"
         f"<a href='{site_href('gifts/graduation-travel-gifts')}'>Graduation travel gifts</a></div></section>"
+        + level8_disclosure([p for _, rows in groups for p in rows])
         + sections
         + "<p class='chips'>"
         + "".join(f"<a href='{site_href(path)}'>{e(label)}</a>" for path, label in (
@@ -1259,6 +1277,7 @@ def black_friday_page():
         "Black Friday 2026 was November 27, and Cyber Monday was November 30. It is not a current sale. "
         f"Prices checked {e(checked)}. "
         f"December lists are on <a href='{site_href('gifts/holiday-travel-gifts')}'>holiday travel gifts</a>.</p>"
+        + level8_disclosure(rows)
         + "<div class='grid'>" + "".join(card(p, "archive") for p in rows) + "</div>"
         + faq_html(faqs)
     )
@@ -1634,6 +1653,9 @@ def audit():
                 paid_at = min(text.find(url.replace("&", "&amp;")) for url in LEVEL8_AWIN_URLS.values() if url in unescaped)
                 if disclosure_at < 0 or disclosure_at > paid_at:
                     raise SystemExit(f"{rel}: paid LEVEL8 link before disclosure")
+                for anchor in re.findall(r'<a\b[^>]*href="https://www\.awin1\.com/[^"]+"[^>]*>', text):
+                    if 'rel="nofollow sponsored noopener"' not in anchor:
+                        raise SystemExit(f"{rel}: paid LEVEL8 link without sponsored rel")
             if rel.startswith("luggage" + os.sep) and fn == "index.html":
                 deal_pages += 1
                 lead_at = text.find("lead-offer")
@@ -1654,16 +1676,34 @@ def audit():
                         continue
                     if links.is_tracking_url(href) or links.is_banned_url(href):
                         raise SystemExit(f"{rel}: bad outbound {href}")
-    expected_level8 = {
-        os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html"): {LEVEL8_VS_AWAY_PRODUCT_ID: 2},
-        os.path.join("brands", "level8", "index.html"): {product_id: 1 for product_id in LEVEL8_AWIN_URLS},
-        **{
-            os.path.join("luggage", product_id, "index.html"): {product_id: 1}
-            for product_id in LEVEL8_AWIN_URLS
-        },
+    # Exact five URLs above, only on these hub/comparison/brand pages or a
+    # product page (its own button and related cards). Counts are not pinned:
+    # a price refresh can legitimately move a suitcase in or out of a list.
+    allowed_level8_pages = {
+        "index.html",
+        os.path.join("carry-on", "index.html"),
+        os.path.join("checked", "index.html"),
+        os.path.join("best", "best-carry-on-luggage", "index.html"),
+        os.path.join("best", "best-checked-luggage", "index.html"),
+        os.path.join("best", "best-luggage-under-200", "index.html"),
+        os.path.join("best", "away-alternatives", "index.html"),
+        os.path.join("gifts", "graduation-travel-gifts", "index.html"),
+        os.path.join("gifts", "holiday-travel-gifts", "index.html"),
+        os.path.join("black-friday-luggage-deals", "index.html"),
+        os.path.join("brands", "level8", "index.html"),
+        os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html"),
     }
-    if level8_paid_pages != expected_level8:
-        raise SystemExit(f"LEVEL8 paid link pages {level8_paid_pages} != {expected_level8}")
+    unexpected = {
+        rel: counts for rel, counts in level8_paid_pages.items()
+        if rel not in allowed_level8_pages
+        and not (rel.startswith("luggage" + os.sep) and rel.endswith(os.sep + "index.html"))
+    }
+    if unexpected:
+        raise SystemExit(f"LEVEL8 paid links outside allowlist: {unexpected}")
+    if level8_paid_pages.get(os.path.join("vs", LEVEL8_VS_AWAY_SLUG, "index.html")) != {LEVEL8_VS_AWAY_PRODUCT_ID: 2}:
+        raise SystemExit("LEVEL8 comparison paid links changed")
+    if level8_paid_pages.get(os.path.join("brands", "level8", "index.html")) != {product_id: 1 for product_id in LEVEL8_AWIN_URLS}:
+        raise SystemExit("LEVEL8 brand paid links changed")
     if deal_pages < 30:
         raise SystemExit(f"only {deal_pages} deal pages")
     sitemap = open(os.path.join(OUT, "sitemap.xml"), encoding="utf-8").read()
