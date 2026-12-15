@@ -312,6 +312,13 @@ def shopify_variants(page, handle):
                 "compare": variant_compare(variant, amount),
                 "available": variant.get("available"),
                 "currency": code,
+                "names": [
+                    value for value in (
+                        variant.get("title"), variant.get("name"),
+                        variant.get("public_title"), variant.get("option1"),
+                        variant.get("option2"), variant.get("option3"),
+                    ) if isinstance(value, str) and value.strip()
+                ],
             })
     return rows
 
@@ -347,6 +354,47 @@ def reading_from_rows(rows):
         "currency": currency,
         "in_stock": in_stock,
     }
+
+
+def normalized_variant(value):
+    text = html.unescape(str(value)).lower()
+    text = text.replace("''", '"').replace("’", "'").replace("“", '"').replace("”", '"')
+    text = re.sub(r"[-_/]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def named_variant_reading(rows, wanted):
+    """Price only the catalog's named Shopify option; never another size."""
+    target = normalized_variant(wanted)
+    matched = []
+    for row in rows:
+        candidates = []
+        for name in row.get("names") or []:
+            candidates.append(normalized_variant(name))
+            candidates.append(normalized_variant(name.split("/", 1)[0]))
+        if target in candidates:
+            matched.append(row)
+    if not matched:
+        return None, f"named variant {wanted!r} not found"
+    available = [row for row in matched if row.get("available") is True]
+    priced = available or matched
+    prices = {row["price"] for row in priced}
+    if len(prices) != 1:
+        return None, f"named variant {wanted!r} has multiple prices"
+    currencies = {row.get("currency") for row in priced if row.get("currency")}
+    if len(currencies) > 1:
+        return None, f"named variant {wanted!r} currencies disagreed"
+    price = next(iter(prices))
+    compare = next((row["compare"] for row in priced if row.get("compare")), None)
+    return {
+        "price": clean_money(price),
+        "compare_at": clean_money(compare) if compare else None,
+        "currency": next(iter(currencies), None),
+        "in_stock": True if available else False if any(
+            row.get("available") is False for row in matched
+        ) else None,
+        "source": "shopify-named-variant",
+    }, None
 
 
 def parse_jsonld(page, request_url):
@@ -443,7 +491,7 @@ def block_title(page):
     return title, any(marker in title for marker in markers)
 
 
-def extract(page, request_url, final_url):
+def extract(page, request_url, final_url, product=None):
     if not page:
         return {"status": "blocked", "detail": "empty"}
     title, blocked = block_title(page)
@@ -454,6 +502,27 @@ def extract(page, request_url, final_url):
     jsonld = parse_jsonld(page, request_url)
     og = parse_og(page)
     variant_rows = shopify_variants(page, handle_of(request_url))
+    wanted = (product or {}).get("price_variant")
+    if wanted:
+        named, error = named_variant_reading(variant_rows, wanted)
+        if error:
+            return {"status": "ambiguous", "detail": error}
+        currency = named.get("currency") or next(
+            (item.get("currency") for item in (jsonld, og) if item and item.get("currency")), None
+        )
+        if currency is None:
+            return {"status": "no-price", "detail": "named variant had no currency"}
+        compare = named.get("compare_at")
+        if compare and not money_visible(page, compare, currency):
+            compare = None
+        return {
+            "status": "shown",
+            "price": named["price"],
+            "compare_at": compare,
+            "currency": currency,
+            "in_stock": named.get("in_stock"),
+            "detail": "shopify-named-variant",
+        }
     shop = reading_from_rows(variant_rows)
     if shop:
         shop["source"] = "shopify-variant"
@@ -620,7 +689,7 @@ def read_product(product):
         return {"status": "no-price", "detail": "404"}
     if status != 200:
         return {"status": "blocked", "detail": f"http {status}"}
-    return extract(page, url, final)
+    return extract(page, url, final, product)
 
 
 def apply_reading(product, reading, stamp, day):

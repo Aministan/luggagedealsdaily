@@ -1233,9 +1233,10 @@
       },
       "image_width": 600,
       "image_height": 750,
-      "price_checked": "2026-12-15T08:24:06Z",
+      "price_checked": "2026-12-15T17:28:00Z",
       "price_status": "shown",
-      "price_source": "merchant product page"
+      "price_source": "merchant product page",
+      "price_variant": "Carry On 20''"
     },
     {
       "id": "level8-voyageur-checked-28",
@@ -1249,7 +1250,7 @@
       "shell": "hardside",
       "url": "https://www.level8cases.com/products/large-luggage-with-wide-handle-level8-voyageur",
       "image": "/media/products/level8-voyageur-checked-28.jpg",
-      "price": 299.99,
+      "price": 329.99,
       "currency": "USD",
       "variant": "Checked 28''",
       "overall": "29.1 H x 16.6 W x 13.3 D in",
@@ -1270,9 +1271,10 @@
       },
       "image_width": 600,
       "image_height": 750,
-      "price_checked": "2026-12-15T08:24:06Z",
+      "price_checked": "2026-12-15T17:28:00Z",
       "price_status": "shown",
-      "price_source": "merchant product page"
+      "price_source": "merchant product page",
+      "price_variant": "Checked 28''"
     },
     {
       "id": "level8-luminous-carry-on-20",
@@ -1286,7 +1288,7 @@
       "shell": "hardside",
       "url": "https://www.level8cases.com/products/elegance-20-luggage",
       "image": "/media/products/level8-luminous-carry-on-20.jpg",
-      "price": 159.99,
+      "price": 169.99,
       "currency": "USD",
       "variant": "Carry-On 20''",
       "overall": "14.5 L x 9.2 W x 21.5 H in",
@@ -1307,9 +1309,10 @@
       },
       "image_width": 600,
       "image_height": 750,
-      "price_checked": "2026-12-15T08:24:06Z",
+      "price_checked": "2026-12-15T17:28:00Z",
       "price_status": "shown",
-      "price_source": "merchant product page"
+      "price_source": "merchant product page",
+      "price_variant": "Carry-On 20''"
     },
     {
       "id": "level8-luminous-checked-24",
@@ -1330,11 +1333,11 @@
       "checked": "2026-12-15",
       "in_stock": true,
       "compare_at": null,
-      "overall": null,
+      "overall": "17.5 x 10.4 x 26 in",
       "overall_includes": null,
       "case_size": null,
-      "weight": null,
-      "volume": null,
+      "weight": "9.8 lb",
+      "volume": "65 L",
       "expansion": null,
       "feed": {
         "sku": null,
@@ -1344,9 +1347,10 @@
       },
       "image_width": 600,
       "image_height": 750,
-      "price_checked": "2026-12-15T08:24:06Z",
+      "price_checked": "2026-12-15T17:28:00Z",
       "price_status": "shown",
-      "price_source": "merchant product page"
+      "price_source": "merchant product page",
+      "price_variant": "Checked 24\""
     },
     {
       "id": "level8-hegent-carry-on-20",
@@ -1381,9 +1385,10 @@
       },
       "image_width": 600,
       "image_height": 750,
-      "price_checked": "2026-12-15T08:24:06Z",
+      "price_checked": "2026-12-15T17:28:00Z",
       "price_status": "shown",
-      "price_source": "merchant product page"
+      "price_source": "merchant product page",
+      "price_variant": "Carry-On 20\""
     },
     {
       "id": "level8-road-runner-carry-on-20",
