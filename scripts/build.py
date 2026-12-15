@@ -242,12 +242,15 @@ def ext_a(product, placement, label, cls="btn"):
     href, placement_sid = outbound(product, placement)
     if not href:
         return ""
-    rel = "nofollow sponsored noopener" if href in LEVEL8_AWIN_URLS.values() else links.rel_for(href)
+    paid = href in LEVEL8_AWIN_URLS.values()
+    rel = "nofollow sponsored noopener" if paid else links.rel_for(href)
     klass = f' class="{cls}"' if cls else ""
-    return (
+    anchor = (
         f'<a{klass} rel="{rel}" target="_blank" data-sid="{e(placement_sid)}" '
         f'href="{e(href)}">{label}</a>'
     )
+    # FTC proximity: identify the exact paid button, not only the page.
+    return anchor + ' <span class="paid-link">Paid link</span>' if paid else anchor
 
 
 def level8_disclosure(products, extra=""):
@@ -336,6 +339,7 @@ h2{font-size:22px;line-height:1.25}
 .badge{display:inline-block;background:#14324a;color:#fff;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;margin-left:6px}
 .meta{font-size:13px;color:#6c655d}
 .btn{display:inline-block;text-align:center;background:#14324a;color:#fff;border-radius:10px;padding:12px 16px;text-decoration:none;font-weight:700}
+.paid-link{display:inline-block;font-size:13px;font-weight:700;color:#5c564e;margin:6px 0 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .card{background:#fff;border:1px solid #e4ddd2;border-radius:14px;padding:12px;display:flex;flex-direction:column;min-width:0}
 .card img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;object-position:center;background:#fff;border-radius:10px;margin:0 0 10px}
@@ -1994,9 +1998,17 @@ def audit():
                 paid_at = min(text.find(url.replace("&", "&amp;")) for url in LEVEL8_AWIN_URLS.values() if url in unescaped)
                 if disclosure_at < 0 or disclosure_at > paid_at:
                     raise SystemExit(f"{rel}: paid LEVEL8 link before disclosure")
-                for anchor in re.findall(r'<a\b[^>]*href="https://www\.awin1\.com/[^"]+"[^>]*>', text):
-                    if 'rel="nofollow sponsored noopener"' not in anchor:
+                paid_anchors = list(re.finditer(r'<a\b[^>]*href="https://www\.awin1\.com/[^"]+"[^>]*>.*?</a>', text))
+                label = ' <span class="paid-link">Paid link</span>'
+                if len(paid_anchors) != sum(counts.values()) or text.count(label) != len(paid_anchors):
+                    raise SystemExit(f"{rel}: paid LEVEL8 link/label counts differ")
+                for match in paid_anchors:
+                    if 'rel="nofollow sponsored noopener"' not in match.group(0):
                         raise SystemExit(f"{rel}: paid LEVEL8 link without sponsored rel")
+                    if not text[match.end():].startswith(label):
+                        raise SystemExit(f"{rel}: paid LEVEL8 link without adjacent Paid link label")
+            elif ' <span class="paid-link">Paid link</span>' in text:
+                raise SystemExit(f"{rel}: Paid link label without a paid LEVEL8 link")
             if rel.startswith("luggage" + os.sep) and fn == "index.html":
                 deal_pages += 1
                 lead_at = text.find("lead-offer")
