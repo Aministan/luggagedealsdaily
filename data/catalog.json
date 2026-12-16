@@ -1742,7 +1742,7 @@
       "volume": "35 L",
       "material": "waterproof DuraLite nylon",
       "checked": "2026-12-15",
-      "in_stock": true,
+      "in_stock": false,
       "shell": null,
       "overall_includes": null,
       "case_size": null,
@@ -1893,7 +1893,7 @@
       "expansion": null,
       "checked": "2026-12-15",
       "in_stock": true,
-      "compare_at": 595.0,
+      "compare_at": null,
       "variant": null,
       "material": "50% recycled polycarbonate",
       "feed": {
@@ -1906,7 +1906,8 @@
       "price_status": "shown",
       "price_source": "merchant product page",
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "compare_at_suppressed": true
     },
     {
       "id": "roam-carry-on-expandable",
@@ -1930,7 +1931,7 @@
       "expansion": "9-11 in depth",
       "checked": "2026-12-15",
       "in_stock": true,
-      "compare_at": 650.0,
+      "compare_at": null,
       "variant": null,
       "material": "50% recycled polycarbonate",
       "feed": {
@@ -1943,7 +1944,8 @@
       "price_status": "shown",
       "price_source": "merchant product page",
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "compare_at_suppressed": true
     },
     {
       "id": "roam-check-in",
@@ -1967,7 +1969,7 @@
       "expansion": null,
       "checked": "2026-12-15",
       "in_stock": true,
-      "compare_at": 725.0,
+      "compare_at": null,
       "variant": null,
       "material": "50% recycled polycarbonate",
       "feed": {
@@ -1980,7 +1982,8 @@
       "price_status": "shown",
       "price_source": "merchant product page",
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "compare_at_suppressed": true
     },
     {
       "id": "roam-large-check-in",
@@ -2004,7 +2007,7 @@
       "expansion": null,
       "checked": "2026-12-15",
       "in_stock": true,
-      "compare_at": 775.0,
+      "compare_at": null,
       "variant": null,
       "material": "50% recycled polycarbonate",
       "feed": {
@@ -2017,7 +2020,8 @@
       "price_status": "shown",
       "price_source": "merchant product page",
       "image_width": 600,
-      "image_height": 600
+      "image_height": 600,
+      "compare_at_suppressed": true
     },
     {
       "id": "away-the-carry-on",
@@ -2112,10 +2116,10 @@
       "volume": "36 L",
       "checked": "2026-12-15",
       "in_stock": true,
-      "compare_at": 295.0,
+      "compare_at": null,
       "overall_includes": null,
       "case_size": null,
-      "variant": null,
+      "variant": "Desert Taupe",
       "material": null,
       "expansion": null,
       "feed": {
@@ -2128,7 +2132,9 @@
       "image_height": 600,
       "price_checked": "2026-12-16T04:58:10Z",
       "price_status": "shown",
-      "price_source": "merchant product page"
+      "price_source": "merchant product page",
+      "compare_at_suppressed": true,
+      "price_variant": "Desert Taupe"
     },
     {
       "id": "beis-carry-on-roller",

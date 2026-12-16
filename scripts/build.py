@@ -148,6 +148,8 @@ def resolved_currency(product):
 
 def compare_at(product):
     """Only a compare-at that is higher than the price we are showing."""
+    if product.get("compare_at_suppressed"):
+        return None
     price = resolved_price(product)
     raw = product.get("compare_at")
     if price is None or not isinstance(raw, (int, float)) or isinstance(raw, bool):
@@ -238,7 +240,15 @@ def outbound(product, placement):
     return href, placement_sid
 
 
+def stock_flag(product):
+    if product.get("in_stock") is not False:
+        return ""
+    return f"<span class='meta'>Out of stock (sold out) on the maker page when checked {e(checked_label(product))}.</span>"
+
+
 def ext_a(product, placement, label, cls="btn"):
+    if product.get("in_stock") is False:
+        return stock_flag(product)
     href, placement_sid = outbound(product, placement)
     if not href:
         return ""
@@ -307,15 +317,6 @@ def hub_lastmod(products=None):
             dates.append(found)
     return max(dates) if dates else None
 
-
-def price_valid_until(product):
-    raw = product.get("price_checked") or product.get("checked") or CHECKED
-    dt = parse_checked(raw)
-    if dt is None:
-        day = datetime.date.fromisoformat(str(raw)[:10])
-    else:
-        day = dt.astimezone(EASTERN).date()
-    return (day + datetime.timedelta(days=3)).isoformat()
 
 
 CSS = """
@@ -731,7 +732,7 @@ def level8_brand_table():
             f"<tr><td data-label='Suitcase'><a href='{site_href('luggage/' + product_id)}'>"
             f"{e(display_name(product))}</a></td>"
             f"<td data-label='Listed price'><b>{e(shown)}</b>"
-            f"<div class='meta'>{checked_label(product)}</div></td>"
+            f"<div class='meta'>{checked_label(product)}</div>{stock_flag(product)}</td>"
             f"<td data-label='Maker size'>{e(product['overall'])}</td>"
             f"<td data-label='Linear inches'>{metrics['linear']:.1f}</td>"
             f"<td data-label='Weight'>{e(product['weight'])}</td>"
@@ -767,37 +768,6 @@ def product_description(product):
         bits.append(f"Weight listed as {product['weight']}.")
     return " ".join(bits)
 
-
-def product_ld(product):
-    name = display_name(product)
-    data = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": name,
-        "description": product_description(product),
-        "brand": {"@type": "Brand", "name": product["brand"]},
-    }
-    hosted = hosted_image(product)
-    if hosted:
-        src, _, _ = hosted
-        data["image"] = src if src.startswith("http") else f"{BASE}{src}"
-    price = resolved_price(product)
-    url = plain_product_url(product)
-    if price is not None and url:
-        offer = {
-            "@type": "Offer",
-            "price": f"{price:.2f}",
-            "priceCurrency": resolved_currency(product),
-            "url": url,
-            "priceValidUntil": price_valid_until(product),
-            "seller": {"@type": "Organization", "name": merchant_name(product)},
-        }
-        if product.get("in_stock") is True:
-            offer["availability"] = "https://schema.org/InStock"
-        elif product.get("in_stock") is False:
-            offer["availability"] = "https://schema.org/OutOfStock"
-        data["offers"] = offer
-    return data
 
 
 def faq_ld(pairs):
@@ -936,6 +906,8 @@ def card(product, placement="grid"):
     price = f"<div class='price' style='font-size:22px'>{e(shown)}</div>" if shown else "<div class='meta'>Check today's price</div>"
     was = compare_text(product)
     was_html = f"<div class='meta'>Compare-at {e(was)}</div>" if was else ""
+    if product.get("variant") and shown:
+        was_html += f"<div class='meta'>Price is for the {e(product['variant'])} option.</div>"
     img = product_img(product)
     internal = site_href(f"luggage/{product['id']}")
     return (
@@ -983,7 +955,12 @@ def product_faqs(product):
             f"What does the {name} cost?",
             "We do not have a price copied from a current product page, so this page does not show a number.",
         )
-    if plain_product_url(product):
+    if product.get("in_stock") is False:
+        q_link = (
+            "Is it in stock?",
+            f"No. The {seller} product page showed it out of stock (sold out) when checked {when}, so this page has no buy button.",
+        )
+    elif plain_product_url(product):
         merchant = MERCHANTS[product["merchant"]]
         tracked = product["id"] in LEVEL8_AWIN_URLS or (
             product.get("role") == "affiliate" and bool(
@@ -1088,9 +1065,8 @@ def render_product(product):
         + faq_html(faqs)
         + related_sections(product)
     )
+    # We are not the seller and prices are dated snapshots: no Product/Offer schema.
     blocks = [crumb_ld, faq_ld(faqs)]
-    if resolved_price(product) is not None and plain_product_url(product):
-        blocks.append(product_ld(product))
     page(path, title, desc, body, blocks, index=listed(product), crumbs_html=crumb_html, lastmod=hub_lastmod([product]))
     if shown:
         FEED.append((name, abs_url(path), desc))
@@ -1142,16 +1118,6 @@ def best_page(slug, title, desc, intro, products, extra=""):
             "Which checked price is the lowest on this page?",
             f"{display_name(low)} at {money(low)} on the {merchant_name(low)} page. Prices checked {checked_label(low)}.",
         ))
-    item_list = {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        "name": title,
-        "itemListElement": [],
-    }
-    for i, p in enumerate(priced, start=1):
-        node = product_ld(p)
-        node.pop("@context", None)
-        item_list["itemListElement"].append({"@type": "ListItem", "position": i, "item": node})
     body = (
         f"<h1>{e(title)}</h1><p>{e(intro)}</p>" + level8_disclosure(products) + extra
         + "<table class='stack'><thead><tr><th class='thumb'>Photo</th><th>Model</th><th>Listed size</th><th>Listed price</th><th></th></tr></thead><tbody>"
@@ -1160,8 +1126,6 @@ def best_page(slug, title, desc, intro, products, extra=""):
         + faq_html(faqs)
     )
     blocks = [crumb_ld, faq_ld(faqs)]
-    if item_list["itemListElement"]:
-        blocks.append(item_list)
     page(f"best/{slug}", f"{title}", desc, body, blocks, crumbs_html=crumb_html, lastmod=hub_lastmod(products))
 
 
@@ -1371,7 +1335,7 @@ def gift_criteria_block(picks, criteria):
             f"<tr><td data-label='Pick'><a href='{site_href('luggage/' + product['id'])}'>"
             f"{e(display_name(product))}</a></td>"
             f"<td data-label='Listed price'><b>{e(shown)}</b>"
-            f"<div class='meta'>{checked_label(product)}</div></td>"
+            f"<div class='meta'>{checked_label(product)}</div>{stock_flag(product)}</td>"
             f"<td data-label='Budget band'>{e(_gift_budget_band(product))}</td>"
             f"<td data-label='Maker specs'>{e(spec_text)}</td>"
             f"<td data-label='Who it may suit'>{e(_gift_suitability(product))}</td></tr>"
@@ -1409,18 +1373,7 @@ def gift_page(slug, title, desc, intro, ids, criteria):
         + "<div class='grid'>" + "".join(card(p) for p in picks) + "</div>"
         + faq_html(faqs)
     )
-    nodes = []
-    for i, p in enumerate(picks, start=1):
-        if resolved_price(p) is None:
-            continue
-        node = product_ld(p)
-        node.pop("@context", None)
-        nodes.append({"@type": "ListItem", "position": i, "item": node})
-    page(f"gifts/{slug}", title, desc, body, [
-        crumb_ld,
-        faq_ld(faqs),
-        {"@context": "https://schema.org", "@type": "ItemList", "name": title, "itemListElement": nodes},
-    ], crumbs_html=crumb_html, lastmod=hub_lastmod(picks))
+    page(f"gifts/{slug}", title, desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(picks))
 
 
 def airline_page():
@@ -2006,6 +1959,9 @@ def audit():
                     raise SystemExit(f"{fn} contains {host}")
             if "aggregaterating" in low or "reviewcount" in low:
                 raise SystemExit(f"{fn} has a rating schema")
+            for schema_type in ("Product", "Offer", "ItemList"):
+                if f'"@type": "{schema_type}"' in text:
+                    raise SystemExit(f"{fn} carries {schema_type} structured data")
             if fn == "index.html" and "luggage" in dirpath:
                 pass
             rel = os.path.relpath(os.path.join(dirpath, fn), OUT)

@@ -340,6 +340,10 @@ def reading_from_rows(rows):
     else:
         priced_rows = usable
         in_stock = None
+    if len({row["price"] for row in priced_rows}) > 1:
+        # Never store the minimum as an unnamed price; a named
+        # price_variant (handled before this) or no price.
+        return None
     low_price = min(row["price"] for row in priced_rows)
     at_low = [row for row in priced_rows if abs(row["price"] - low_price) < 0.001]
     compare = None
@@ -512,7 +516,7 @@ def extract(page, request_url, final_url, product=None):
         )
         if currency is None:
             return {"status": "no-price", "detail": "named variant had no currency"}
-        compare = named.get("compare_at")
+        compare = None if (product or {}).get("compare_at_suppressed") else named.get("compare_at")
         if compare and not money_visible(page, compare, currency):
             compare = None
         return {
@@ -523,6 +527,9 @@ def extract(page, request_url, final_url, product=None):
             "in_stock": named.get("in_stock"),
             "detail": "shopify-named-variant",
         }
+    available_rows = [row for row in variant_rows if row.get("available") is True] or variant_rows
+    if len({row["price"] for row in available_rows if row.get("price")}) > 1:
+        return {"status": "ambiguous", "detail": "variant prices differ and no price_variant is named"}
     shop = reading_from_rows(variant_rows)
     if shop:
         shop["source"] = "shopify-variant"
@@ -576,10 +583,12 @@ def extract(page, request_url, final_url, product=None):
             compare = item["compare_at"]
     if compare and not structured and not money_visible(page, compare, currency):
         compare = None
+    if (product or {}).get("compare_at_suppressed"):
+        compare = None
     if not money_visible(page, price, currency) and og is None and jsonld is None:
         return {"status": "no-price", "detail": "price was not visible on the page"}
     in_stock = None
-    for item in (jsonld, shop):
+    for item in (shop, jsonld):
         if item and close(item.get("price", -1), price) and item.get("in_stock") is not None:
             in_stock = item["in_stock"]
             break
