@@ -298,12 +298,14 @@ def date_of(value):
 
 
 def hub_lastmod(products=None):
-    dates = [CONTENT_UPDATED]
+    # Only a dated product check is evidence for this page. Do not fall back
+    # to the catalog-wide content date, which may not describe the page.
+    dates = []
     for product in products or []:
         found = date_of(product.get("price_checked") or product.get("checked"))
         if found:
             dates.append(found)
-    return max(dates)
+    return max(dates) if dates else None
 
 
 def price_valid_until(product):
@@ -455,7 +457,8 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
     if index:
         loc = url if path != "index.html" else abs_url("")
         PAGES.append(loc)
-        PAGE_LASTMOD[loc] = lastmod or CONTENT_UPDATED
+        if lastmod:
+            PAGE_LASTMOD[loc] = lastmod
         return loc
     return None
 
@@ -1280,12 +1283,24 @@ def vs_page(slug, title, left_id, right_id, intro):
         + faq_html(faqs)
         + "<div class='grid'>" + card(a) + card(b) + "</div>"
     )
+    # A comparison links to other sellers and is not a single-product
+    # merchant listing, so it carries no Product/Offer structured data.
     blocks = [crumb_ld, faq_ld(faqs)]
-    if resolved_price(a):
-        blocks.append(product_ld(a))
-    if resolved_price(b):
-        blocks.append(product_ld(b))
     meta = intro
+    short_names = {
+        "travelpro-platinum-elite-vs-away": "Travelpro Platinum Elite",
+        "level8-voyageur-vs-away": "LEVEL8 Voyageur",
+    }
+    if slug in short_names and money(a) and money(b) and a.get("volume") and b.get("volume"):
+        checked = max(
+            str(a.get("price_checked") or a.get("checked") or ""),
+            str(b.get("price_checked") or b.get("checked") or ""),
+        )
+        meta = (
+            f"{short_names[slug]} ({money(a)}, {a['volume']}) vs Away The Carry-On "
+            f"({money(b)}, {b['volume']}), checked {checked_label({'checked': checked})}. "
+            "Neither strictly fits 22 x 14 x 9 in. Not tested."
+        )
     if not (50 <= len(meta) <= 160):
         meta = f"{display_name(a)} vs {display_name(b)}: listed prices and the measurements each product page published, checked {checked_label(a)}."
     if len(meta) > 160:
@@ -1455,8 +1470,8 @@ def airline_page():
         + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Carry-on pages with a checked price</a>"
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
     )
-    desc = "Official carry-on limits checked December 14, 2026: five airlines at 22 x 14 x 9 inches, Southwest and Frontier larger."
-    page("guides/carry-on-size-rules", "Carry-on size rules by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-15")
+    desc = "Carry-on luggage size and dimensions chart for seven airlines, checked on official pages December 14, 2026, with fit math for three bags."
+    page("guides/carry-on-size-rules", "Carry-on luggage size chart: dimensions by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-15")
 
 def static_pages():
     use_sid("about", "")
@@ -1483,7 +1498,7 @@ def static_pages():
         "<p>You do not have to click a tracked button. You can also use your browser controls to block or delete cookies, and Awin provides an <a href=\"https://www.awin.com/us/legal/optout\">opt-out page for its tracking technologies</a>.</p>"
         "<p>Depending on where you live, you may have rights over personal information about you. To ask about this site, email the site owner through the contact published with the domain registration. This page does not collect that message itself. For records held by Awin or a merchant, contact them through their own privacy policies.</p>"
     )
-    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Tracked Paid link buttons go through Awin.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
+    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Tracked Paid link buttons go through Awin.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0], lastmod="2026-12-15")
 
     use_sid("disclosure", "")
     disclosure = (
@@ -1865,12 +1880,13 @@ def brand_pages():
         else:
             body = f"<h1>{e(merchant['name'])}</h1><p>We do not have a verified product page or a listed price for {e(merchant['name'])} yet.</p>"
             desc = f"{merchant['name']} on {NAME}. We do not have a verified product page or a listed price for this brand yet."
-        page(f"brands/{key}", page_title, desc[:170], body, [crumb_ld], crumbs_html=crumb_html, lastmod=hub_lastmod(rows))
-        chips.append((key, merchant["name"]))
+        page(f"brands/{key}", page_title, desc[:170], body, [crumb_ld], index=bool(rows), crumbs_html=crumb_html, lastmod=hub_lastmod(rows))
+        if rows:
+            chips.append((key, merchant["name"]))
     use_sid("brand", "index")
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (None, "Brands")])
     links_html = "".join(f"<a href='{site_href('brands/'+key)}'>{e(label)}</a>" for key, label in chips)
-    page("brands", "Luggage brands", "Brand pages for Travelpro, LEVEL8, Horizn Studios, Stuart & Lau, and ROAM Luggage, plus Away, Monos, Béis, Calpak, Briggs & Riley, Samsonite, and Tumi.", f"<h1>Brands</h1><div class='chips'>{links_html}</div>", [crumb_ld], crumbs_html=crumb_html)
+    page("brands", "Luggage brands", "Brand pages for Travelpro, LEVEL8, Horizn Studios, Stuart & Lau, and ROAM Luggage, plus Away, Monos, Béis, Calpak, and Briggs & Riley.", f"<h1>Brands</h1><div class='chips'>{links_html}</div>", [crumb_ld], crumbs_html=crumb_html, lastmod="2026-12-15")
 
 
 def category_indexes():
@@ -1912,12 +1928,13 @@ def write_meta():
             raise SystemExit(f"sitemap URL is not on the site origin: {url}")
         # XML escaping only. html.escape also rewrites quotes, which a <loc> must not contain.
         loc = (url.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
-        lastmod = PAGE_LASTMOD.get(url) or CONTENT_UPDATED
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(lastmod)):
+        lastmod = PAGE_LASTMOD.get(url)
+        if lastmod and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(lastmod)):
             raise SystemExit(f"sitemap lastmod is not a date: {url} {lastmod}")
         sm_lines.append("  <url>")
         sm_lines.append(f"    <loc>{loc}</loc>")
-        sm_lines.append(f"    <lastmod>{lastmod}</lastmod>")
+        if lastmod:
+            sm_lines.append(f"    <lastmod>{lastmod}</lastmod>")
         sm_lines.append("  </url>")
     sm_lines.append("</urlset>")
     sm_lines.append("")
@@ -2159,11 +2176,26 @@ def audit():
     ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     for url_node in root.findall("sm:url", ns):
         loc = (url_node.find("sm:loc", ns).text or "")
-        lastmod = (url_node.find("sm:lastmod", ns).text or "")
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", lastmod):
+        lastmod_node = url_node.find("sm:lastmod", ns)
+        lastmod = (lastmod_node.text or "") if lastmod_node is not None else ""
+        if lastmod and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", lastmod):
             raise SystemExit(f"sitemap lastmod is not a date: {loc} {lastmod}")
         if lastmod > datetime.date.today().isoformat():
             raise SystemExit(f"sitemap lastmod is in the future: {loc} {lastmod}")
+    for brand in ("samsonite", "tumi"):
+        if any(product["merchant"] == brand and listed(product) for product in PRODUCTS):
+            continue
+        if f"/brands/{brand}/" in sitemap:
+            raise SystemExit(f"empty {brand} brand page is still in the sitemap")
+        brand_html = open(os.path.join(OUT, "brands", brand, "index.html"), encoding="utf-8").read()
+        if 'name="robots" content="noindex"' not in brand_html:
+            raise SystemExit(f"empty {brand} brand page is missing noindex")
+    if f"<loc>{BASE}{PREFIX}/privacy/</loc>\n    <lastmod>2026-12-15</lastmod>" not in sitemap:
+        raise SystemExit("privacy sitemap lastmod is not its December 15, 2026 wording change")
+    for slug in ("level8-voyageur-vs-away", "travelpro-platinum-elite-vs-away"):
+        vs_html = open(os.path.join(OUT, "vs", slug, "index.html"), encoding="utf-8").read()
+        if '"@type": "Product"' in vs_html or '"@type": "Offer"' in vs_html:
+            raise SystemExit(f"{slug} still carries Product/Offer structured data")
     stale = {"price": 10, "price_checked": "2020-01-01T00:00:00Z", "price_status": "shown", "currency": "USD"}
     if resolved_price(stale) is not None:
         raise SystemExit("a price older than 72 hours would still render")
