@@ -1474,11 +1474,16 @@ def static_pages():
     use_sid("privacy", "")
     privacy = (
         "<h1>Privacy</h1>"
-        f"<p>{e(NAME)} is a static site. It does not ask you to create an account, and this version does not set analytics cookies or embed a tracker.</p>"
-        "<p>Product buttons open another site. If a page contains a paid link, that page says so above its first product button. That site has its own privacy policy.</p>"
-        "<p>Email the site owner through the contact published with the domain registration if you need a page changed. This page does not collect that message itself.</p>"
+        f"<p>{e(NAME)} is a static site. It does not ask you to create an account or sign up for email, and this version does not set analytics cookies or embed an analytics tracker.</p>"
+        "<h2>Paid links and Awin</h2>"
+        "<p>Product buttons open another site. If a page contains a paid link, that page says so above its first product button, and a tracked button is labelled &ldquo;Paid link&rdquo;. Those tracked buttons go through Awin, an affiliate marketing network, before reaching the merchant.</p>"
+        "<p>If you click a tracked button, Awin and the merchant may process referral and click information and, if you buy something, transaction information, so the referral can be attributed, performance can be reported, and any commission can be worked out. Awin says its tracking uses cookies and other methods such as device fingerprinting, and that the data is pseudonymous and largely technical, including browser or device attributes such as screen size or resolution and user configurations. The merchant also processes the information you give the merchant when you shop there. We may see Awin reports about clicks, transactions, and commission.</p>"
+        "<p>Cookies may be set by Awin or the merchant after you click. Their own privacy policies govern the records they keep, including how long they keep them.</p>"
+        "<h2>Your choices</h2>"
+        "<p>You do not have to click a tracked button. You can also use your browser controls to block or delete cookies, and Awin provides an <a href=\"https://www.awin.com/us/legal/optout\">opt-out page for its tracking technologies</a>.</p>"
+        "<p>Depending on where you live, you may have rights over personal information about you. To ask about this site, email the site owner through the contact published with the domain registration. This page does not collect that message itself. For records held by Awin or a merchant, contact them through their own privacy policies.</p>"
     )
-    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Product buttons open the maker's page.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
+    page("privacy", f"Privacy · {NAME}", f"{NAME} is a static site with no accounts and no analytics cookies. Tracked Paid link buttons go through Awin.", privacy, crumbs_html=crumbs([(site_href(""), "Deals"), (None, "Privacy")])[0])
 
     use_sid("disclosure", "")
     disclosure = (
