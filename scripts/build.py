@@ -408,7 +408,7 @@ def crumbs(items):
     return html_bits, ld
 
 
-def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastmod=None, canonical=None):
+def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastmod=None, canonical=None, og_image=None):
     title = re.sub(r"\s+", " ", title).strip()
     desc = re.sub(r"\s+", " ", desc).strip()
     if len(title) > 60:
@@ -424,6 +424,13 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
         for block in (jsonld or [])
     )
     robots = "" if index else '<meta name="robots" content="noindex">'
+    og_image_html = ""
+    if og_image:
+        # Existing hosted site image only, so social previews never point at
+        # a remote merchant URL or a file the build does not ship.
+        if not os.path.isfile(os.path.join(ROOT, og_image)):
+            raise SystemExit(f"og:image file does not exist for {path}: {og_image}")
+        og_image_html = f'<meta property="og:image" content="{e(BASE + PREFIX + "/" + og_image)}">'
     nav = (
         f'<a href="{site_href("")}">Deals</a>'
         f'<a href="{site_href("carry-on")}">Carry-ons</a>'
@@ -438,7 +445,7 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
 {robots}<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(canon)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(NAME)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{e(url)}"><meta name="twitter:card" content="summary">
+<meta property="og:url" content="{e(url)}">{og_image_html}<meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="{e(NAME)}" href="{e(abs_url('feed.xml').rstrip('/') if False else BASE+PREFIX+'/feed.xml')}">
 <style>{CSS}</style>{ld}</head><body>
 <header><a class="logo" href="{site_href("")}">Luggage<span>Deals</span>Daily</a><input class="nav-toggle" id="nav-toggle" type="checkbox"><label class="nav-burger" for="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></label><nav>{nav}</nav></header>
@@ -1098,7 +1105,7 @@ def category_page(slug, title, desc, intro, products):
     page(slug, title, desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(products))
 
 
-def best_page(slug, title, desc, intro, products, extra=""):
+def best_page(slug, title, desc, intro, products, extra="", og_image=None):
     use_sid("best", slug)
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (site_href("best"), "Best of"), (None, title)])
     rows = []
@@ -1133,7 +1140,7 @@ def best_page(slug, title, desc, intro, products, extra=""):
         + faq_html(faqs)
     )
     blocks = [crumb_ld, faq_ld(faqs)]
-    page(f"best/{slug}", f"{title}", desc, body, blocks, crumbs_html=crumb_html, lastmod=hub_lastmod(products))
+    page(f"best/{slug}", f"{title}", desc, body, blocks, crumbs_html=crumb_html, lastmod=hub_lastmod(products), og_image=og_image)
 
 
 def vs_page(slug, title, left_id, right_id, intro):
@@ -1410,7 +1417,7 @@ def airline_page():
         "No. Regional planes, basic fares, partner flights, sizers, and full bins can change the outcome. Treat this as planning math, not a promise at the gate.",
     )]
     body = (
-        "<h1>Carry-on size rules by airline</h1>"
+        "<h1>Carry-on size chart by airline</h1>"
         "<p>Airline limits change, and the number that counts is the outside of the bag, wheels and handles included where the airline says so. "
         "We checked each airline's own page on December 14, 2026 and print only what we could read there.</p>"
         "<p>Five airlines we checked use the same box: Delta, American, United, JetBlue, and Alaska all publish 22 x 14 x 9 inches. "
@@ -1431,7 +1438,7 @@ def airline_page():
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
     )
     desc = "Carry-on luggage size and dimensions chart for seven airlines, checked on official pages December 14, 2026, with fit math for three bags."
-    page("guides/carry-on-size-rules", "Carry-on luggage size chart: dimensions by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-15")
+    page("guides/carry-on-size-rules", "Carry-on luggage size chart: dimensions by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-17", og_image="media/products/level8-voyageur-carry-on-20.jpg")
 
 def static_pages():
     use_sid("about", "")
@@ -1494,7 +1501,7 @@ def home():
     )]
     crumb_html = ""
     body = (
-        "<h1>Holiday travel gifts, December 2026</h1>"
+        "<h1>Holiday luggage gifts: carry-ons, weekenders, packing cubes</h1>"
         f"<p class='sub'>Luggage and travel bags for holiday gifts. Prices checked {e(checked)}. A figure is printed only when that maker's page showed it.</p>"
         "<section class='box' id='holiday-gifts'><h2 style='margin-top:0'>Holiday travel gifts</h2>"
         "<p>December lists of carry-ons, weekenders, and packing cubes already in the catalog. "
@@ -1522,7 +1529,7 @@ def home():
         + faq_html(faqs)
     )
     desc = f"Holiday luggage gifts for December 2026. Prices from Travelpro, LEVEL8, Horizn Studios, Stuart & Lau, and ROAM Luggage, checked {checked_label({'checked': CHECKED})}."
-    page("index.html", "Holiday luggage gifts, December 2026", desc, body, [faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(PRODUCTS))
+    page("index.html", "Holiday luggage gifts: carry-ons, weekenders, packing cubes", desc, body, [faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(PRODUCTS), og_image="media/products/stuart-monaco-weekender.jpg")
 
 
 def sort_price(rows):
@@ -1639,10 +1646,11 @@ def hubs():
     remember("best-carry-on-luggage", "Carry-on luggage sorted by price")
     best_page(
         "best-carry-on-luggage",
-        "Carry-on luggage sorted by price",
-        "Carry-on luggage sorted by listed price, dollars before Horizn euros. Prices copied from Travelpro, LEVEL8, or Horizn Studios; not a lab ranking.",
+        "Carry-on luggage sorted by price, cheapest first",
+        "Carry-on luggage sorted by price, cheapest first inside each currency, dollars before Horizn euros. Maker-page prices; not a lab ranking.",
         "These are carry-on models whose price we could read on the maker's page. The order is the listed price, low to high inside each currency. It is not a score from a test.",
         sort_price([BY_ID[i] for i in carry_ids]),
+        og_image="media/products/travelpro-maxlite-5-carry-on-spinner.jpg",
     )
     checked_ids = [
         "travelpro-maxlite-5-medium-check-in-spinner",
