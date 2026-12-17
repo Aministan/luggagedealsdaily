@@ -598,14 +598,21 @@ def _level8_tradeoff(product, metrics):
     notes = ""
     if product["id"] in LEVEL8_CARRY_ON_IDS:
         carry_metrics = [level8_metrics(BY_ID[pid]) for pid in LEVEL8_CARRY_ON_IDS]
-        if product["id"] == "level8-luminous-carry-on-20" and metrics["weight"] == min(
+        # A missing or stale price resolves to None. Skip the cheapest
+        # claim unless every compared bag has a fresh price; never compare
+        # or rank None values, and never call a bag cheapest on partial data.
+        carry_prices = [row["price"] for row in carry_metrics if row is not None]
+        all_priced = len(carry_prices) == len(carry_metrics) and all(
+            price is not None for price in carry_prices
+        )
+        if all(row is not None for row in carry_metrics) and product["id"] == "level8-luminous-carry-on-20" and metrics["weight"] == min(
             row["weight"] for row in carry_metrics
-        ) and metrics["price"] == min(row["price"] for row in carry_metrics):
+        ) and all_priced and metrics["price"] == min(carry_prices):
             notes = (
                 " It is the lightest and cheapest of the three LEVEL8 "
                 "carry-ons compared here."
             )
-        elif product["id"] == "level8-hegent-carry-on-20" and metrics["weight"] == max(
+        elif all(row is not None for row in carry_metrics) and product["id"] == "level8-hegent-carry-on-20" and metrics["weight"] == max(
             row["weight"] for row in carry_metrics
         ) and metrics["volume"] == min(row["volume"] for row in carry_metrics):
             notes = (
