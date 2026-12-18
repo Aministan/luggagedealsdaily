@@ -419,6 +419,7 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
     if path == "index.html":
         url = abs_url("")
     canon = canonical or url
+    canonical_html = "" if canonical is False else f'<link rel="canonical" href="{e(canon)}">'
     ld = "".join(
         f'<script type="application/ld+json">{json.dumps(block, ensure_ascii=False)}</script>'
         for block in (jsonld or [])
@@ -442,7 +443,7 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
     )
     doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="fo-verify" content="24c27389-b0a3-402f-b1e1-7e6cd9777fe9" />
-{robots}<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(canon)}">
+{robots}<title>{e(title)}</title><meta name="description" content="{e(desc)}">{canonical_html}
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(NAME)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(url)}">{og_image_html}<meta name="twitter:card" content="summary">
@@ -1432,9 +1433,9 @@ def airline_page():
         "All three also exceed Delta's 45 linear inch cap.</p>"
         "<p>All three fit Southwest and Frontier's stated 24 x 16 x 10 inch box on maker dimensions, the Travelpro only before expansion. "
         "Frontier's 35 pound packed-weight limit still applies. Dimension order and a physical sizer may matter, and real enforcement can differ.</p>"
-        + "<p>For the full maker specs and prices behind that math, see our <a href='" + site_href("vs/level8-voyageur-vs-away") + "'>LEVEL8 Voyageur vs Away comparison</a> and <a href='" + site_href("vs/travelpro-platinum-elite-vs-away") + "'>Travelpro Platinum Elite vs Away comparison</a>.</p></div>"
+        + "<p>For the full maker specs and prices behind that math, see our <a href='" + site_href("vs/level8-voyageur-vs-away") + "'>LEVEL8 Voyageur vs Away comparison</a> and <a href='" + site_href("vs/travelpro-platinum-elite-vs-away") + "'>Travelpro Platinum Elite vs Away comparison</a>, or the <a href='" + site_href("best/best-carry-on-luggage") + "'>Away, LEVEL8 Voyageur and Travelpro Platinum Elite carry-ons sorted by price</a>.</p></div>"
         + faq_html(faqs)
-        + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Carry-on pages with a checked price</a>"
+        + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Best carry-on luggage sorted by listed price</a>"
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
     )
     desc = "Carry-on luggage size and dimensions chart for seven airlines, checked on official pages December 14, 2026, with fit math for three bags."
@@ -1943,6 +1944,7 @@ def write_meta():
         "That page is not on LuggageDealsDaily.",
         f"<h1>Page not found</h1><p><a href='{site_href('')}'>Back to today's deals</a></p>",
         index=False,
+        canonical=False,
     )
 
 
@@ -2064,6 +2066,25 @@ def audit():
     if root.tag != "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset":
         raise SystemExit(f"sitemap root is {root.tag}")
     locs = [node.text or "" for node in root.findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+    not_found = open(os.path.join(OUT, "404.html"), encoding="utf-8").read()
+    if 'content="noindex"' not in not_found:
+        raise SystemExit("404 page is not noindex")
+    if 'rel="canonical"' in not_found:
+        raise SystemExit("404 page carries a canonical link")
+    for loc in locs:
+        rel_path = loc[len(f"{BASE}{PREFIX}/"):]
+        fp = os.path.join(OUT, rel_path, "index.html") if rel_path else os.path.join(OUT, "index.html")
+        if not os.path.isfile(fp):
+            raise SystemExit(f"sitemap URL has no generated page: {loc}")
+        txt = open(fp, encoding="utf-8").read()
+        if 'content="noindex"' in txt:
+            raise SystemExit(f"sitemap URL is noindex: {loc}")
+        # Known intentional exception: the Black Friday archive canonicalizes
+        # to the holiday travel gifts hub (Scope 2A) and stays in the sitemap.
+        if loc == bf_loc:
+            continue
+        if f'rel="canonical" href="{loc}"' not in txt:
+            raise SystemExit(f"sitemap URL is not its own canonical: {loc}")
     if any(not loc.startswith(f"{BASE}{PREFIX}/") and loc != f"{BASE}{PREFIX}/" for loc in locs):
         raise SystemExit("sitemap has a URL outside the site origin")
     robots_txt = open(os.path.join(OUT, "robots.txt"), encoding="utf-8").read()
