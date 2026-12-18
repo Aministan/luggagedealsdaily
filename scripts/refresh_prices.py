@@ -401,7 +401,7 @@ def named_variant_reading(rows, wanted):
     }, None
 
 
-def parse_jsonld(page, request_url):
+def jsonld_rows(page, request_url):
     products = []
     for kind, body in scripts(page):
         if "ld+json" not in kind:
@@ -423,7 +423,7 @@ def parse_jsonld(page, request_url):
     if not matched and len(products) == 1:
         matched = products
     if not matched:
-        return None
+        return []
     rows = []
     for product in matched:
         for offer in iter_offers(product.get("offers")):
@@ -440,11 +440,24 @@ def parse_jsonld(page, request_url):
                 "available": availability(offer.get("availability")),
                 "currency": code,
             })
-    reading = reading_from_rows(rows)
+    return rows
+
+
+def parse_jsonld(page, request_url):
+    reading = reading_from_rows(jsonld_rows(page, request_url))
     if reading:
         reading["source"] = "json-ld"
         reading["structured_compare"] = reading.get("compare_at") is not None
     return reading
+
+
+def jsonld_currency(page, request_url):
+    """Currency of the matched product's offers, even when their prices
+    differ by variant. reading_from_rows rightly refuses to pick one of
+    those prices, but a named Shopify variant still needs the page's
+    currency, which the offers state explicitly."""
+    currencies = {row["currency"] for row in jsonld_rows(page, request_url) if row.get("currency")}
+    return next(iter(currencies)) if len(currencies) == 1 else None
 
 
 def parse_og(page):
@@ -513,7 +526,7 @@ def extract(page, request_url, final_url, product=None):
             return {"status": "ambiguous", "detail": error}
         currency = named.get("currency") or next(
             (item.get("currency") for item in (jsonld, og) if item and item.get("currency")), None
-        )
+        ) or jsonld_currency(page, request_url)
         if currency is None:
             return {"status": "no-price", "detail": "named variant had no currency"}
         compare = None if (product or {}).get("compare_at_suppressed") else named.get("compare_at")
