@@ -1227,7 +1227,7 @@ def vs_page(slug, title, left_id, right_id, intro):
             "linear inch total. The LEVEL8 is 46.2 linear inches and the Away "
             "is 45.5 linear inches. Choose neither without checking your "
             "airline if strict carry-on compliance is the priority. See our "
-            f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules guide</a>; "
+            f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules by airline</a>; "
             "it lists the sourced limits we checked on December 14, 2026.</p>"
             "<p>We did not hands-on test either suitcase. Specs and prices are "
             f"from the maker pages checked {e(checked_label(a))}.</p></div>"
@@ -1247,7 +1247,7 @@ def vs_page(slug, title, left_id, right_id, intro):
             "expansion and the Away is 45.5 linear inches. Choose neither "
             "without checking your airline if strict carry-on compliance is "
             "the priority. See our "
-            f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules guide</a>; "
+            f"<a href='{site_href('guides/carry-on-size-rules')}'>carry-on size rules by airline</a>; "
             "it lists the sourced limits we checked on December 14, 2026.</p>"
             "<p>We did not hands-on test either suitcase. Specs and prices are "
             f"from the maker pages checked {e(checked_label(a))}.</p></div>"
@@ -1401,6 +1401,143 @@ def gift_page(slug, title, desc, intro, ids, criteria):
     page(f"gifts/{slug}", title, desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod=hub_lastmod(picks))
 
 
+def fit_depth_sections():
+    # Step 3 fit depth, added December 18, 2026. Every number below comes
+    # from the verified prep pack (hidden_files/luggage-step3-fit-prep-
+    # 2026-12-18.md): airline limits read on each airline's own official
+    # page on December 18, 2026, bag dimensions and prices from
+    # data/catalog.json (maker-published, price_checked 2026-12-18).
+    # Planning math from published specs only, never hands-on testing.
+    # Spirit is excluded (ceased operations May 2026) and CHAMPS is
+    # excluded (no catalog entry). Bags with no recorded price or specs
+    # (Platinum Elite Compact Hardside price/stock, Away Bigger Carry-On
+    # specs) get no verdict here.
+    two_boxes = (
+        "<div class='box'><h2 style='margin-top:0'>The two boxes, checked December 18, 2026</h2>"
+        "<p>The five airlines below publish two different carry-on boxes. Delta, United, and American "
+        "publish 22 x 14 x 9 inches; Delta also caps the three dimensions added together at 45 linear "
+        "inches. Southwest and Frontier publish a larger 24 x 16 x 10 inch box. We re-read each "
+        "airline's own page on December 18, 2026 and print only what we could read there.</p>"
+        "<table class='stack'><thead><tr><th>Airline</th><th>Carry-on max</th><th>Weight and personal item</th><th>Source</th></tr></thead><tbody>"
+        "<tr><th>Delta</th><td data-label='Carry-on max'>22 x 14 x 9 in per axis, and 45 linear in combined</td>"
+        "<td data-label='Weight and personal item'>No carry-on weight stated on the page read. No personal-item size published; the item must fit under the seat in front.</td>"
+        "<td data-label='Source'><a rel='noopener' target='_blank' href='https://www.delta.com/us/en/baggage/carry-on-baggage'>Delta official page</a><br>Checked December 18, 2026</td></tr>"
+        "<tr><th>United</th><td data-label='Carry-on max'>22 x 14 x 9 in, handle and wheels included</td>"
+        "<td data-label='Weight and personal item'>No carry-on weight stated on the page read. Personal item 17 x 10 x 9 in, under the seat.</td>"
+        "<td data-label='Source'><a rel='noopener' target='_blank' href='https://www.united.com/en/us/fly/baggage.html'>United official page</a><br>Checked December 18, 2026</td></tr>"
+        "<tr><th>American</th><td data-label='Carry-on max'>22 x 14 x 9 in, handles and wheels included; must fit the airport sizer</td>"
+        "<td data-label='Weight and personal item'>No carry-on weight stated on the page read. Personal item 18 x 14 x 8 in, under the seat in front.</td>"
+        "<td data-label='Source'><a rel='noopener' target='_blank' href='https://www.aa.com/web/i18n/travel-info/baggage/carry-on-baggage.html'>American official page</a><br>Checked December 18, 2026</td></tr>"
+        "<tr><th>Southwest</th><td data-label='Carry-on max'>24 x 16 x 10 in; wheels, handles, and attachments count</td>"
+        "<td data-label='Weight and personal item'>No carry-on weight stated on the page read. No personal-item size published; the item goes under the seat.</td>"
+        "<td data-label='Source'><a rel='noopener' target='_blank' href='https://www.southwest.com/html/customer-service/travel-fees.html'>Southwest official page</a><br>Checked December 18, 2026</td></tr>"
+        "<tr><th>Frontier</th><td data-label='Carry-on max'>24 x 16 x 10 in, handles, wheels, and straps included; size checked during boarding</td>"
+        "<td data-label='Weight and personal item'>35 lb maximum carry-on weight. Personal item 18 x 14 x 8 in. A carry-on is a paid extra on Frontier; the personal item is what the fare includes.</td>"
+        "<td data-label='Source'><a rel='noopener' target='_blank' href='https://www.flyfrontier.com/1420'>Frontier official page</a><br>Checked December 18, 2026</td></tr>"
+        "</tbody></table>"
+        "<p>No weight limit stated on a page is not the same as no weight limit existing; we print only "
+        "what the page said on the date shown. We also do not state fare-by-fare allowances here.</p></div>"
+    )
+    # (bag, maker size H x W x D, linear, listed price, Delta result,
+    #  United and American result, Southwest and Frontier result)
+    matrix = [
+        ("LEVEL8 Voyageur Carry-On 20", "21.3 x 15.1 x 9.8 in", "46.2", "$259.99", "Over: width +1.1 in, depth +0.8 in; 46.2 linear in is also over the 45 cap", "Over: width +1.1 in, depth +0.8 in", "At or under on every axis"),
+        ("LEVEL8 Luminous Carry-On 20", "21.5 x 14.5 x 9.2 in", "45.2", "$169.99", "Over: width +0.5 in, depth +0.2 in; 45.2 linear in is also over the 45 cap", "Over: width +0.5 in, depth +0.2 in", "At or under on every axis"),
+        ("LEVEL8 Hegent Carry-On 20", "22.0 x 15.0 x 9.0 in", "46.0", "$239.99", "Over: width +1.0 in; 46.0 linear in is also over the 45 cap", "Over: width +1.0 in", "At or under on every axis"),
+        ("LEVEL8 Road Runner Carry-On 20", "21.7 x 14.5 x 9.6 in", "45.8", "$189.99", "Over: width +0.5 in, depth +0.6 in; 45.8 linear in is also over the 45 cap", "Over: width +0.5 in, depth +0.6 in", "At or under on every axis"),
+        ("Travelpro Platinum Elite Carry-On Spinner", "23.5 x 14.5 x 9.0 in", "47.0", "$365.00", "Over: height +1.5 in, width +0.5 in; 47.0 linear in is also over the 45 cap", "Over: height +1.5 in, width +0.5 in", "At or under on every axis"),
+        ("Travelpro Platinum Elite Carry-On Rollaboard", "23.0 x 14.5 x 9.0 in", "46.5", "$365.00", "Over: height +1.0 in, width +0.5 in; 46.5 linear in is also over the 45 cap", "Over: height +1.0 in, width +0.5 in", "At or under on every axis"),
+        ("Travelpro Platinum Elite International Carry-On Spinner", "21.75 x 15.75 x 7.75 in", "45.25", "$365.00", "Over: width +1.75 in; 45.25 linear in is also over the 45 cap", "Over: width +1.75 in", "At or under on every axis"),
+        ("Travelpro Platinum Elite Carry-On Hardside Spinner", "23.0 x 14.5 x 9.5 in", "47.0", "$345.00", "Over: height +1.0 in, width +0.5 in, depth +0.5 in; 47.0 linear in is also over the 45 cap", "Over: height +1.0 in, width +0.5 in, depth +0.5 in", "At or under on every axis"),
+        ("Travelpro Maxlite 5 Carry-On Spinner", "23.0 x 14.5 x 9.0 in", "46.5", "$148.00", "Over: height +1.0 in, width +0.5 in; 46.5 linear in is also over the 45 cap", "Over: height +1.0 in, width +0.5 in", "At or under on every axis"),
+        ("Travelpro Maxlite 5 Carry-On Rollaboard", "23.0 x 14.5 x 9.0 in", "46.5", "$138.00", "Over: height +1.0 in, width +0.5 in; 46.5 linear in is also over the 45 cap", "Over: height +1.0 in, width +0.5 in", "At or under on every axis"),
+        ("Travelpro Maxlite 5 Compact Carry-On Spinner", "22.0 x 14.0 x 9.0 in", "45.0", "$138.00", "At or under on every axis; 45.0 linear in is exactly at the 45 cap", "At or under on every axis", "At or under on every axis"),
+        ("Travelpro Maxlite 5 International Carry-On Spinner", "21.75 x 15.75 x 7.75 in", "45.25", "$148.00", "Over: width +1.75 in; 45.25 linear in is also over the 45 cap", "Over: width +1.75 in", "At or under on every axis"),
+        ("Travelpro Crew Classic Carry-On Spinner", "23.0 x 14.5 x 9.5 in", "47.0", "$238.00", "Over: height +1.0 in, width +0.5 in, depth +0.5 in; 47.0 linear in is also over the 45 cap", "Over: height +1.0 in, width +0.5 in, depth +0.5 in", "At or under on every axis"),
+        ("Travelpro Crew Classic Compact Carry-On Spinner", "22.0 x 14.0 x 9.0 in", "45.0", "$238.00", "At or under on every axis; 45.0 linear in is exactly at the 45 cap", "At or under on every axis", "At or under on every axis"),
+        ("Travelpro Crew Classic Carry-On Rollaboard", "23.0 x 14.5 x 9.5 in", "47.0", "$228.00", "Over: height +1.0 in, width +0.5 in, depth +0.5 in; 47.0 linear in is also over the 45 cap", "Over: height +1.0 in, width +0.5 in, depth +0.5 in", "At or under on every axis"),
+        ("Away The Carry-On", "22.0 x 14.4 x 9.1 in", "45.5", "$275.00", "Over: width +0.4 in, depth +0.1 in; 45.5 linear in is also over the 45 cap", "Over: width +0.4 in, depth +0.1 in", "At or under on every axis"),
+    ]
+    rows = ""
+    for name, size, linear, price, delta, ua, swf in matrix:
+        rows += (
+            f"<tr><th>{e(name)}</th>"
+            f"<td data-label='Maker size'>{e(size)}<br>{e(linear)} linear in</td>"
+            f"<td data-label='Listed price'>{e(price)}<div class='meta'>Checked December 18, 2026</div></td>"
+            f"<td data-label='Delta'>{e(delta)}</td>"
+            f"<td data-label='United and American'>{e(ua)}</td>"
+            f"<td data-label='Southwest and Frontier'>{e(swf)}</td></tr>"
+        )
+    catalog_matrix = (
+        "<div class='box'><h2 style='margin-top:0'>Our catalog against each box</h2>"
+        "<p>This is planning math from published specs, not hands-on testing. We did not measure any "
+        "bag or put one in a sizer. Each bag's maker-published overall size, wheels and handles "
+        "included where the maker states it, is compared axis by axis with the airline's published "
+        "limit above. A bag counts as at or under only when every published dimension is at or under "
+        "the limit on every axis, and, for Delta, the linear total is also at or under 45 inches. "
+        "Any axis over is printed as over, with the amount. Airlines measure with wheels and handles "
+        "and their staff decide on the day, so an at-or-under row here is not a promise about any "
+        "sizer or gate. Sizes are the maker's unexpanded figures where a bag expands; an expanded "
+        "bag is larger, not smaller. Prices were checked on December 18, 2026.</p>"
+        "<table class='stack'><thead><tr><th>Bag</th><th>Maker size</th><th>Listed price</th>"
+        "<th>Delta 22 x 14 x 9 in + 45 linear in</th><th>United and American 22 x 14 x 9 in</th>"
+        "<th>Southwest and Frontier 24 x 16 x 10 in</th></tr></thead>"
+        f"<tbody>{rows}</tbody></table>"
+        "<p>Read the table as two different answers for the same bags. On published dimensions, every "
+        "in-stock carry-on in this table is at or under Southwest and Frontier's larger box, including "
+        "the LEVEL8 carry-ons and Away The Carry-On, which are over the 22 x 14 x 9 inch box on width "
+        "and, for most, depth. The LEVEL8 Luminous is the closest miss on the smaller box, 0.5 in over "
+        "on width and 0.2 in over on depth; close is still over, and we do not round it up. Frontier's "
+        "35 lb packed-weight limit also applies, and a carry-on is a paid extra on Frontier.</p>"
+        f"<p>The full spec tables behind two of these rows are in our <a href='{site_href('vs/level8-voyageur-vs-away')}'>LEVEL8 Voyageur vs Away The Carry-On, full spec table</a> "
+        f"and <a href='{site_href('vs/travelpro-platinum-elite-vs-away')}'>Travelpro Platinum Elite vs Away The Carry-On, full spec table</a>. "
+        f"All of the LEVEL8 rows are collected on our <a href='{site_href('brands/level8')}'>LEVEL8 brand page, with maker sizes and listed prices</a>.</p></div>"
+    )
+    three_exact = (
+        "<div class='box'><h2 style='margin-top:0'>The three that measure exactly 22 x 14 x 9</h2>"
+        "<p>Of the carry-ons in our catalog with published dimensions, three are listed by their maker "
+        "at exactly 22 x 14 x 9 inches, the published maximum for Delta, United, and American: the "
+        "Travelpro Maxlite 5 Compact Carry-On Spinner at $138.00, the Travelpro Crew Classic Compact "
+        "Carry-On Spinner at $238.00, and the Travelpro Platinum Elite Compact Carry-On Hardside "
+        "Spinner, prices checked December 18, 2026. Exactly at the maximum means zero slack: the "
+        "maker lists the bag at the limit, which is not the same as a promise about any airport "
+        "sizer.</p>"
+        "<p>Our catalog does not record a price or stock status for the Platinum Elite Compact "
+        "Hardside Spinner, so this page shows no price for it; check today's price on the maker's "
+        "page before relying on it. The other two are priced above. The Maxlite 5 Compact also "
+        f"appears in our <a href='{site_href('best/best-luggage-under-200')}'>Travelpro Maxlite 5 Compact at $138 in the under-$200 sort</a>.</p></div>"
+    )
+    checked_bags = (
+        "<div class='box'><h2 style='margin-top:0'>Checked bags are not carry-ons</h2>"
+        "<p>The two LEVEL8 checked bags in our catalog are over every carry-on box above and are not "
+        "carry-ons. The only checked-bag limit we verified on an airline's own page in this pass is "
+        "Frontier's: 62 linear inches and 40 lb, read on Frontier's official page on December 18, "
+        "2026. Against that Frontier limit only, the LEVEL8 Luminous Checked 24 (26.0 x 17.5 x 10.4 "
+        "in, 53.9 linear in, $209.99, checked December 18, 2026) is 8.1 linear inches under on size, "
+        "and the LEVEL8 Voyageur Checked 28 (29.1 x 16.6 x 13.3 in, 59.0 linear in, $329.99, checked "
+        "December 18, 2026) is 3.0 linear inches under. Their empty weights, 9.8 lb and 12.4 lb, are "
+        "under 40 lb; the packed weight is the traveler's, and a packed bag can go over. We have not "
+        "read the checked-bag pages of Delta, United, American, or Southwest in this pass, so this "
+        "page makes no checked-bag statement for those four airlines.</p></div>"
+    )
+    personal_items = (
+        "<div class='box'><h2 style='margin-top:0'>Personal items: even bags named underseat can measure over</h2>"
+        "<p>United publishes a personal-item size of 17 x 10 x 9 inches; American and Frontier "
+        "publish 18 x 14 x 8 inches. Delta and Southwest publish no personal-item size, so no "
+        "comparison is possible for them and this page prints none. Against the published sizes, "
+        "checked December 18, 2026, two products with underseat in the name measure over most of "
+        "them on maker dimensions: the Travelpro Maxlite 5 Rolling Underseat ($128.00, 17.5 x 14.5 x "
+        "8.5 in) is over on all three, and the Travelpro Crew Classic Rolling UnderSeat ($198.00, "
+        "17.0 x 14.0 x 8.75 in) is over on all three. The Travelpro Platinum Elite UnderSeat Tote "
+        "($185.00, 16.5 x 10.25 x 7.5 in) is over United's width by 0.25 in and at or under for "
+        "American and Frontier. The Travelpro Crew Classic UnderSeat Tote ($108.00, 16.25 x 10.0 x "
+        "9.0 in) is at or under for United and over on depth by 1.0 in for American and Frontier. "
+        "Same rule as the carry-on table: published dimensions against published limits, not a "
+        "measurement by us and not a promise about the space under any seat.</p></div>"
+    )
+    return two_boxes + catalog_matrix + three_exact + checked_bags + personal_items
+
+
 def airline_page():
     use_sid("guide", "carry-on-size-rules")
     crumb_html, crumb_ld = crumbs([(site_href(""), "Deals"), (site_href("best"), "Best of"), (None, "Carry-on size rules")])
@@ -1444,12 +1581,13 @@ def airline_page():
         "<p>All three fit Southwest and Frontier's stated 24 x 16 x 10 inch box on maker dimensions, the Travelpro only before expansion. "
         "Frontier's 35 pound packed-weight limit still applies. Dimension order and a physical sizer may matter, and real enforcement can differ.</p>"
         + "<p>For the full maker specs and prices behind that math, see our <a href='" + site_href("vs/level8-voyageur-vs-away") + "'>LEVEL8 Voyageur vs Away comparison</a> and <a href='" + site_href("vs/travelpro-platinum-elite-vs-away") + "'>Travelpro Platinum Elite vs Away comparison</a>, or the <a href='" + site_href("best/best-carry-on-luggage") + "'>Away, LEVEL8 Voyageur and Travelpro Platinum Elite carry-ons sorted by price</a>.</p></div>"
+        + fit_depth_sections()
         + faq_html(faqs)
         + "<p class='chips'><a href='" + site_href("best/best-carry-on-luggage") + "'>Best carry-on luggage sorted by listed price</a>"
         + "<a href='" + site_href("luggage/travelpro-platinum-elite-carry-on-spinner") + "'>Travelpro Platinum Elite carry-on</a></p>"
     )
     desc = "Carry-on luggage size and dimensions chart for seven airlines, checked on official pages December 14, 2026, with fit math for three bags."
-    page("guides/carry-on-size-rules", "Carry-on luggage size chart: dimensions by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-17", og_image="media/products/level8-voyageur-carry-on-20.jpg")
+    page("guides/carry-on-size-rules", "Carry-on luggage size chart: dimensions by airline", desc, body, [crumb_ld, faq_ld(faqs)], crumbs_html=crumb_html, lastmod="2026-12-18", og_image="media/products/level8-voyageur-carry-on-20.jpg")
 
 def static_pages():
     use_sid("about", "")
