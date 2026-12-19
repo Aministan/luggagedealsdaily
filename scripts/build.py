@@ -1252,6 +1252,15 @@ def vs_page(slug, title, left_id, right_id, intro):
             "<p>We did not hands-on test either suitcase. Specs and prices are "
             f"from the maker pages checked {e(checked_label(a))}.</p></div>"
         )
+    related = ""
+    if slug == "travelpro-platinum-elite-vs-away":
+        related = (
+            "<p>More comparisons with the same Away bag: see the "
+            f"<a href='{site_href('vs/level8-voyageur-vs-away')}'>LEVEL8 Voyageur vs Away The Carry-On comparison</a> "
+            "for the LEVEL8 Voyageur's listed price and maker dimensions against Away, or the "
+            f"<a href='{site_href('best/away-alternatives')}'>Away The Carry-On alternatives sorted by price</a> "
+            "for the other carry-ons we list against it.</p>"
+        )
     body = (
         f"<h1>{e(title)}</h1><p>{e(intro)}</p>"
         + disclosure
@@ -1259,6 +1268,7 @@ def vs_page(slug, title, left_id, right_id, intro):
         + f"<a href='{site_href('luggage/'+a['id'])}'>{e(display_name(a))}</a></th><th>"
         + f"<a href='{site_href('luggage/'+b['id'])}'>{e(display_name(b))}</a></th></tr></thead><tbody>{rows}</tbody></table></div>"
         + verdict
+        + related
         + faq_html(faqs)
         + "<div class='grid'>" + card(a) + card(b) + "</div>"
     )
@@ -1511,6 +1521,12 @@ def home():
         f"<a href='{site_href('gifts')}'>Luggage gifts</a>"
         f"<a href='{site_href('gifts/graduation-travel-gifts')}'>Graduation travel gifts</a></div></section>"
         + level8_disclosure([p for _, rows in groups for p in rows])
+        + "<section class='box'><h2 style='margin-top:0'>Start with the size rules and the comparisons</h2>"
+        "<p>Check the carry-on box your airline publishes before you compare prices, then compare the same bags side by side.</p>"
+        f"<div class='chips'><a href='{site_href('guides/carry-on-size-rules')}'>Carry-on size rules by airline</a>"
+        f"<a href='{site_href('vs/level8-voyageur-vs-away')}'>LEVEL8 Voyageur vs Away The Carry-On</a>"
+        f"<a href='{site_href('vs/travelpro-platinum-elite-vs-away')}'>Travelpro Platinum Elite vs Away The Carry-On</a>"
+        f"<a href='{site_href('best/away-alternatives')}'>Away The Carry-On alternatives</a></div></section>"
         + sections
         + "<p class='chips'>"
         + "".join(f"<a href='{site_href(path)}'>{e(label)}</a>" for path, label in (
