@@ -319,6 +319,29 @@ def hub_lastmod(products=None):
 
 
 
+# Brand mark: gold carry-on (telescoping handle, ribs, wheels) on the navy
+# header; favicon is the same mark on a navy rounded square for light tabs.
+LOGO_SVG = (
+    '<svg class="logo-mark" width="28" height="28" viewBox="0 0 32 32" '
+    'fill="none" stroke="#e2c48a" stroke-width="2" stroke-linecap="round" '
+    'aria-hidden="true" focusable="false">'
+    '<path d="M11 3h10"/><path d="M13.5 3v4M18.5 3v4"/>'
+    '<rect x="7" y="7" width="18" height="19" rx="3"/>'
+    '<path d="M12.5 10.5v12M19.5 10.5v12" stroke-width="1.6"/>'
+    '<circle cx="11.5" cy="28.6" r="1.7" fill="#e2c48a" stroke="none"/>'
+    '<circle cx="20.5" cy="28.6" r="1.7" fill="#e2c48a" stroke="none"/></svg>'
+)
+FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="14" fill="#14324a"/>'
+    '<g fill="none" stroke="#e2c48a" stroke-width="3.4" stroke-linecap="round">'
+    '<path d="M22 9h20"/><path d="M26.5 9v6M37.5 9v6"/>'
+    '<rect x="16" y="15" width="32" height="35" rx="6"/>'
+    '<path d="M27 20v25M37 20v25" stroke-width="2.8"/></g>'
+    '<circle cx="23" cy="54.5" r="2.8" fill="#e2c48a"/>'
+    '<circle cx="41" cy="54.5" r="2.8" fill="#e2c48a"/></svg>\n'
+)
+
 CSS = """
 *{box-sizing:border-box}
 html{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -327,7 +350,7 @@ button,input,table,th,td{font-family:inherit}
 a{color:#1f4e79}
 header{background:#14324a;color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 header a{color:#fff;text-decoration:none}
-.logo{font-weight:800;font-size:20px;letter-spacing:-.4px;margin-right:auto}.logo span{color:#e2c48a}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.4px;margin-right:auto;display:inline-flex;align-items:center;gap:8px}.logo span{color:#e2c48a}.logo svg{flex:none;display:block}
 .nav-toggle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .nav-burger{display:none}
 nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
@@ -447,9 +470,10 @@ def page(path, title, desc, body, jsonld=None, index=True, crumbs_html="", lastm
 <meta property="og:type" content="website"><meta property="og:site_name" content="{e(NAME)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(url)}">{og_image_html}<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/svg+xml" href="{PREFIX}/favicon.svg">
 <link rel="alternate" type="application/rss+xml" title="{e(NAME)}" href="{e(abs_url('feed.xml').rstrip('/') if False else BASE+PREFIX+'/feed.xml')}">
 <style>{CSS}</style>{ld}</head><body>
-<header><a class="logo" href="{site_href("")}">Luggage<span>Deals</span>Daily</a><input class="nav-toggle" id="nav-toggle" type="checkbox"><label class="nav-burger" for="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></label><nav>{nav}</nav></header>
+<header><a class="logo" href="{site_href("")}">{LOGO_SVG}Luggage<span>Deals</span>Daily</a><input class="nav-toggle" id="nav-toggle" type="checkbox"><label class="nav-burger" for="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></label><nav>{nav}</nav></header>
 <main>{crumbs_html}{body}</main>
 <footer>
 <p>If a page contains a paid link, that page says so above its first product button. <a href="{site_href("disclosure")}">Affiliate disclosure</a>.</p>
@@ -2072,6 +2096,8 @@ def write_meta():
     )
     with open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8") as handle:
         handle.write(robots)
+    with open(os.path.join(OUT, "favicon.svg"), "w", encoding="utf-8") as handle:
+        handle.write(FAVICON_SVG)
     lines = [f"# {NAME}", f"# Owned by {OWNER}", f"# Prices checked {today}", ""]
     for url in urls:
         lines.append(url)
